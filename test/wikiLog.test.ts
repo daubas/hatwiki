@@ -82,3 +82,26 @@ test('returns an empty array for empty input', () => {
   assert.deepEqual(parseWikiLog(''), []);
   assert.deepEqual(parseWikiLog('', 10), []);
 });
+
+test('reads grouped dates used by AI Ark, including multiple updates on the same day', () => {
+  const entries = parseWikiLog([
+    '## 2026-10-21',
+    '### ingest / compile | 林穎俊：從 AI Coding 到 AI Writing',
+    '',
+    '新來源與方法論。',
+    '### verify | concepts/agent-skills 覆核',
+    '覆核紀錄。',
+    '## 2026-10-05',
+    '### ingest | 舊來源',
+    '舊來源內容。',
+  ].join('\n'));
+  assert.equal(entries.length, 3);
+  assert.deepEqual(entries[0], { date: '2026-10-21', action: 'ingest / compile', title: '林穎俊：從 AI Coding 到 AI Writing', body: '新來源與方法論。' });
+  assert.equal(entries[1].pageId, 'concepts/agent-skills');
+  assert.equal(entries[2].date, '2026-10-05');
+});
+
+test('does not carry a grouped date into unrelated sections or treat nested bodies as updates', () => {
+  assert.equal(parseWikiLog('## 2026-10-21\n### ingest | New\n## Notes\n### verify | Not an update').length, 1);
+  assert.equal(parseWikiLog('## [2026-10-21] ingest | New\n### verify | Not an update').length, 1);
+});

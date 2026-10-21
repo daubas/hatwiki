@@ -64,7 +64,7 @@ const intro = library ? { title: library.title, text: extractWikiIntro(libraryHo
 const latest = parseWikiLog(libraryHome?.log ?? Object.values(logFiles)[0] ?? '', Infinity)
   .map((entry) => library && entry.pageId ? { ...entry, pageId: `${library.id}/${entry.pageId}`, title: `${library.id}/${entry.title}` } : entry)
   .map((entry, index) => ({ entry, index }))
-  .sort((a, b) => b.entry.date.localeCompare(a.entry.date) || b.index - a.index)
+  .sort((a, b) => b.entry.date.localeCompare(a.entry.date) || a.index - b.index)
   .slice(0, 5)
   .map(({ entry }) => entry);
 const pageTitles = new Map(catalogPages.map((item) => [item.id, item.title]));

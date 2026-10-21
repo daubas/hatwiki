@@ -15,17 +15,21 @@ export function parseWikiLog(
 ): Array<{ date: string; action: string; title: string; body: string; pageId?: string }> {
   const entries: Array<{ date: string; action: string; title: string; body: string; pageId?: string }> = [];
   const lines = markdown.split('\n');
+  let groupedDate = '';
 
   for (let index = 0; index < lines.length; index += 1) {
-    const match = HEADING_PATTERN.exec(lines[index]);
-    if (!match) continue;
+    const line = lines[index];
+    if (line.startsWith('## ')) groupedDate = /^## (\d{4}-\d{2}-\d{2})$/.exec(line)?.[1] ?? '';
+    const match = HEADING_PATTERN.exec(line);
+    const grouped = groupedDate ? /^### ([^|]+?)\s*\|\s*(.+)$/.exec(line) : null;
+    if (!match && !grouped) continue;
 
-    const [, date, action, title] = match;
+    const [date, action, title] = match ? match.slice(1) : [groupedDate, grouped![1], grouped![2]];
     const trimmedTitle = title.trim();
 
     let body = '';
     for (let bodyIndex = index + 1; bodyIndex < lines.length; bodyIndex += 1) {
-      if (lines[bodyIndex].startsWith('## ')) break;
+      if (/^#{2,3} /.test(lines[bodyIndex])) break;
       if (body === '' && lines[bodyIndex].trim()) {
         body = lines[bodyIndex].trim().slice(0, 120);
       }
