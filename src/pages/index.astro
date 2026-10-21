@@ -150,11 +150,13 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
       <p class="home-graph-foot"><a href={withLocale(library ? `/graph?library=${library.id}` : '/graph', locale)}>{t(locale, 'homeOpenGraph')} →</a></p>
     </aside>
 
-    {(!library || library.id === 'filmmaking') && <section class="architecture-guide" aria-labelledby="arch-guide-title">
+  </div>}
+
+  {!library && <section class:list={['architecture-guide', { 'architecture-guide--overview': isLocalMultiWiki }]} aria-labelledby="arch-guide-title">
       <header class="arch-guide-header">
         <span class="arch-guide-kicker">OKF v0.2 × HatWiki</span>
         <h2 id="arch-guide-title">{locale === 'en' ? 'Knowledge Architecture & Co-Evolution' : '知識庫架構與人機共演機制'}</h2>
-        <p class="arch-guide-subtitle">{locale === 'en' ? 'How OKF-KB and HatWiki enable humans and AI agents to co-evolve filmmaking knowledge together' : 'OKF 規範與 HatWiki 如何讓人類創作者與 AI Agent 共同沉澱、檢閱與演化影視知識'}</p>
+        <p class="arch-guide-subtitle">{locale === 'en' ? 'How OKF-KB and HatWiki enable humans and AI agents to co-evolve knowledge together' : 'OKF 規範與 HatWiki 如何讓人類創作者與 AI Agent 共同沉澱、檢閱與演化知識'}</p>
       </header>
 
       <div class="arch-grid">
@@ -219,7 +221,6 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
         </div>
       </div>
     </section>}
-  </div>}
 </Layout>
 
 <script>
@@ -310,6 +311,7 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
     .home-graph :global(.graph-wrap--loom svg) { height:260px; }
   }
   .architecture-guide { grid-column:1 / -1; margin-top:20px; padding:28px 24px; border:1px solid var(--line); background:var(--panel); border-radius:6px; }
+  .architecture-guide--overview { max-width:1050px; margin:32px auto 0; }
   .arch-guide-header { margin-bottom:20px; }
   .arch-guide-kicker { display:inline-block; color:var(--cobalt); font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
   .arch-guide-header h2 { margin:0 0 6px; font-size:clamp(1.15rem,2vw,1.4rem); font-weight:800; letter-spacing:-.02em; }
