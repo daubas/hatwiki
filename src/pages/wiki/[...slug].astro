@@ -52,7 +52,7 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
     <header class="wiki-page-header">
       <nav class="breadcrumbs" aria-label={t(locale, 'breadcrumbs')}>
         <a href={withLocale('/', locale)}>{t(locale, 'home')}</a><span aria-hidden="true">/</span>
-        <a href={library ? `/wiki?library=${library.id}&drafts=1` : withLocale('/wiki', locale)}>{library?.title ?? t(locale, 'wiki')}</a><span aria-hidden="true">/</span>
+        <a href={library ? `/?library=${library.id}` : withLocale('/wiki', locale)}>{library?.title ?? t(locale, 'wiki')}</a><span aria-hidden="true">/</span>
         <span aria-current="page">{page.title}</span>
       </nav>
       <h1 id="wiki-page-title">{page.title}</h1>

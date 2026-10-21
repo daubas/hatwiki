@@ -90,3 +90,12 @@ test('does not mutate the input array', () => {
   assert.equal(JSON.stringify(input), snapshot);
   assert.deepEqual(input.map((entry) => entry.id), ['entities/a', 'concepts/c', 'root-page']);
 });
+
+test('groups namespaced library pages by their original category without changing links', () => {
+  const groups = groupWikiIndexByType([
+    item('aiark/concepts/skills', 'Skills'), item('aiark/entities/tool', 'Tool'),
+    item('filmmaking/concepts/camera', 'Camera'),
+  ], ['concepts', 'entities']);
+  assert.deepEqual(groups.map((group) => group.group), ['concepts', 'entities']);
+  assert.deepEqual(groups[0].items.map((page) => page.id).sort(), ['aiark/concepts/skills', 'filmmaking/concepts/camera']);
+});

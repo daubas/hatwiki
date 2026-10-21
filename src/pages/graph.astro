@@ -1,4 +1,6 @@
 ---
+import { isLocalMultiWiki } from '../lib/wikiEntries.ts';
+import { localLibraries } from '../lib/localLibraries.ts';
 import GraphView from '../components/GraphView.astro';
 import GraphScope from '../components/GraphScope.astro';
 import Layout from '../components/Layout.astro';
@@ -8,12 +10,15 @@ import { buildWikiGraph } from '../lib/wikiGraph.ts';
 
 const locale = getLocale(Astro.url);
 const includeSources = Astro.url.searchParams.get('sources') === '1';
-const graph = buildWikiGraph(await getSiteSnapshot(), { includeSources });
+const library = isLocalMultiWiki ? localLibraries.find((item) => item.id === Astro.url.searchParams.get('library')) : undefined;
+const snapshot = await getSiteSnapshot();
+const scopedSnapshot = library ? { ...snapshot, pages: snapshot.pages.filter((page) => page.pageId.startsWith(`${library.id}/`)) } : snapshot;
+const graph = buildWikiGraph(scopedSnapshot, { includeSources });
 ---
 
 <Layout title={t(locale, 'graphHeading')}>
   <p class="meta">{t(locale, 'graphRevision')} {graph.revision}</p>
-  <h1>{t(locale, 'graphHeading')}</h1>
+  <h1>{library ? `${library.title} · ${t(locale, 'graphHeading')}` : t(locale, 'graphHeading')}</h1>
   <p>{t(locale, 'graphDescription')}</p>
   <GraphScope {locale} {includeSources} />
   <GraphView {graph} {locale} />

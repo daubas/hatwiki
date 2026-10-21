@@ -111,6 +111,6 @@ retain their source-specific licenses and attribution requirements.
 - `knowledge/aiark-llm-wiki` → `aiark/…`
 - `knowledge/aigc-filmmaking-okf-kb` → `filmmaking/…`
 
-路徑設定在 `src/lib/localLibraries.ts`。首頁提供分庫入口，條目索引可跨庫搜尋標題、摘要與標籤，也能限定單庫；本機預設顯示草稿，可切換隱藏。庫內連結在讀取時加上所屬庫識別，不修改來源 Markdown。
+路徑設定在 `src/lib/localLibraries.ts`。首頁提供分庫入口，進入後沿用分類卡片、排序、展開與本庫關聯圖；條目索引可跨庫搜尋標題、摘要與標籤，也能限定單庫；本機預設顯示草稿，可切換隱藏。庫內連結在讀取時加上所屬庫識別，不修改來源 Markdown。
 
 此模式不讀線上 R2 投影，且拒絕登入、編輯與寫入請求；原始逐字稿與未公開頁面不納入瀏覽。`npm run build:local` 可驗證同樣的內容載入。一般 `npm run dev`／`npm run build` 保留既有單庫行為。本機內容不可直接部署到公開站。

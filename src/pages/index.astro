@@ -1,5 +1,6 @@
 ---
-import { getWikiEntries, isLocalMultiWiki } from '../lib/wikiEntries.ts';
+import { getWikiEntries, getLibraryHome, isLocalMultiWiki } from '../lib/wikiEntries.ts';
+import { localLibraries } from '../lib/localLibraries.ts';
 import GraphView from '../components/GraphView.astro';
 import LocalLibraryHome from '../components/LocalLibraryHome.astro';
 import Layout from '../components/Layout.astro';
@@ -13,10 +14,17 @@ import { parseWikiLog } from '../lib/wikiLog.ts';
 import { mergeWikiIndexPages, type WikiIndexItem } from '../lib/wikiIndex.ts';
 
 const locale = getLocale(Astro.url);
-const snapshot = await getSiteSnapshot();
-const graph = isLocalMultiWiki ? { nodes: [], edges: [] } : buildWikiGraph(snapshot, { includeSources: false });
+const library = isLocalMultiWiki ? localLibraries.find((item) => item.id === Astro.url.searchParams.get('library')) : undefined;
+if (isLocalMultiWiki && Astro.url.searchParams.has('library') && !library) return new Response('找不到這個知識庫', { status: 404 });
+const allPages = await getSiteSnapshot();
+const snapshot = library ? { ...allPages, pages: allPages.pages.filter((page) => page.pageId.startsWith(`${library.id}/`)) } : allPages;
+const graph = isLocalMultiWiki && !library ? { nodes: [], edges: [] } : buildWikiGraph(snapshot, { includeSources: false });
 
-const { pageDates, latestBatchDate } = getWikiDates(process.env.HATWIKI_WIKI_DIR);
+const dates = getWikiDates(process.env.HATWIKI_WIKI_DIR);
+const pageDates = library
+  ? new Map(library.id === 'filmmaking' ? [...dates.pageDates].map(([id, date]) => [`${library.id}/${id}`, date]) : [])
+  : dates.pageDates;
+const latestBatchDate = dates.latestBatchDate;
 
 const metadata: WikiIndexItem[] = (await getWikiEntries()).map((entry) => {
   const dates = pageDates.get(entry.id);
@@ -51,8 +59,10 @@ const groups = groupWikiIndexByType(catalogPages, groupOrder, 'date').filter((gr
 const COLLAPSE_AFTER = 8;
 const logFiles = import.meta.glob('../../wiki/log.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const indexFiles = import.meta.glob('../../wiki/index.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const intro = extractWikiIntro(Object.values(indexFiles)[0] ?? '');
-const latest = parseWikiLog(Object.values(logFiles)[0] ?? '', Infinity)
+const libraryHome = library ? await getLibraryHome(library.id) : undefined;
+const intro = library ? { title: library.title, text: extractWikiIntro(libraryHome?.index ?? '')?.text ?? library.description } : extractWikiIntro(Object.values(indexFiles)[0] ?? '');
+const latest = parseWikiLog(libraryHome?.log ?? Object.values(logFiles)[0] ?? '', Infinity)
+  .map((entry) => library && entry.pageId ? { ...entry, pageId: `${library.id}/${entry.pageId}`, title: `${library.id}/${entry.title}` } : entry)
   .map((entry, index) => ({ entry, index }))
   .sort((a, b) => b.entry.date.localeCompare(a.entry.date) || b.index - a.index)
   .slice(0, 5)
@@ -69,9 +79,13 @@ const groupLabel = (group: string) => (group in groupLabelKeys ? t(locale, group
 const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURIComponent).join('/')}`;
 ---
 
-<Layout title="Humans and Agents Together">
-  {isLocalMultiWiki ? <LocalLibraryHome {snapshot} /> : <div class="home">
+<Layout title={library?.title ?? "Humans and Agents Together"}>
+  {isLocalMultiWiki && !library ? <LocalLibraryHome {snapshot} /> : <div class="home">
     <main class="home-main">
+      {library && <nav class="library-navigation" aria-label="知識庫導覽">
+        <a href="/">← 全部知識庫</a>
+        <a href={`/wiki?library=${library.id}&drafts=1`}>搜尋本庫條目 →</a>
+      </nav>}
       {intro ? (
         <header class="intro">
           <h1>{intro.title}</h1>
@@ -133,10 +147,10 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
         <p>{graph.nodes.length} {t(locale, 'publicPages')} · {graph.edges.length} {t(locale, 'wikiLinks')}</p>
       </div>
       <GraphView graph={graph} variant="loom" {locale} />
-      <p class="home-graph-foot"><a href={withLocale('/graph', locale)}>{t(locale, 'homeOpenGraph')} →</a></p>
+      <p class="home-graph-foot"><a href={withLocale(library ? `/graph?library=${library.id}` : '/graph', locale)}>{t(locale, 'homeOpenGraph')} →</a></p>
     </aside>
 
-    <section class="architecture-guide" aria-labelledby="arch-guide-title">
+    {(!library || library.id === 'filmmaking') && <section class="architecture-guide" aria-labelledby="arch-guide-title">
       <header class="arch-guide-header">
         <span class="arch-guide-kicker">OKF v0.2 × HatWiki</span>
         <h2 id="arch-guide-title">{locale === 'en' ? 'Knowledge Architecture & Co-Evolution' : '知識庫架構與人機共演機制'}</h2>
@@ -204,7 +218,7 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
           </ul>
         </div>
       </div>
-    </section>
+    </section>}
   </div>}
 </Layout>
 
@@ -248,6 +262,7 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
 </script>
 
 <style>
+  .library-navigation { display:flex; flex-wrap:wrap; gap:12px 24px; font-size:.84rem; }
   .visually-hidden { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
   .home { display:grid; grid-template-columns:minmax(0,1fr) minmax(280px,340px); gap:clamp(24px,4vw,48px); align-items:start; min-width:0; }
   .home-main { display:grid; gap:28px; min-width:0; }

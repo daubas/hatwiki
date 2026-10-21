@@ -29,7 +29,8 @@ const schema = z.object({
   }));
 
 export const collections = process.env.HATWIKI_LOCAL_MULTI === '1'
-  ? Object.fromEntries(localLibraries.map((library) => [library.id, defineCollection({
-    loader: glob(wikiLoaderOptions(library.directory)), schema,
-  })]))
+  ? Object.fromEntries(localLibraries.flatMap((library) => [
+    [library.id, defineCollection({ loader: glob(wikiLoaderOptions(library.directory)), schema })],
+    [`${library.id}-home`, defineCollection({ loader: glob({ base: library.directory, pattern: '{index,log}.md' }) })],
+  ]))
   : { wiki: defineCollection({ loader: glob(wikiLoaderOptions(process.env.HATWIKI_WIKI_DIR)), schema }) };

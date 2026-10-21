@@ -1,6 +1,9 @@
+import { libraryForPage } from './localLibraries.ts';
 import type { WikiIndexItem } from './wikiIndex.ts';
 
 function groupKeyOf(id: string): string {
+  const library = libraryForPage(id);
+  if (library) id = id.slice(library.id.length + 1);
   const slashIndex = id.indexOf('/');
   return slashIndex === -1 ? 'root' : id.slice(0, slashIndex);
 }

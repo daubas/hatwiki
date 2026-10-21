@@ -20,7 +20,7 @@ const libraries = localLibraries.map((library) => {
     <input type="hidden" name="drafts" value="1" />
   </form>
   <div class="libraries">
-    {libraries.map((library) => <a class="library-card" href={`/wiki?library=${library.id}&drafts=1`}>
+    {libraries.map((library) => <a class="library-card" href={`/?library=${library.id}`}>
       <span class="library-id">{library.id === 'aiark' ? '01 / AI 與知識工作' : '02 / 影視與創作'}</span>
       <h2>{library.title}</h2>
       <p>{library.description}</p>

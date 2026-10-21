@@ -18,6 +18,7 @@ const copy = locale === 'en'
 <section class="graph-scope" aria-label={locale === 'en' ? 'Graph scope' : '圖譜範圍'}>
   <form class="graph-scope-form" method="get" action={Astro.url.pathname}>
     {locale === 'en' && <input type="hidden" name="lang" value="en" />}
+    {Astro.url.searchParams.get('library') && <input type="hidden" name="library" value={Astro.url.searchParams.get('library')} />}
     <label class="graph-scope-option">
       <input type="checkbox" name="sources" value="1" checked={includeSources} />
       <span>{copy.includeSources}</span>

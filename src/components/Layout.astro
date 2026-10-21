@@ -1,10 +1,13 @@
 ---
 import WebMcpRegistration from './WebMcpRegistration.astro';
+import { localLibraries, libraryForPage } from '../lib/localLibraries.ts';
 import { isLocalMultiWiki } from '../lib/wikiEntries.ts';
 import { getLocale, LOCALES, switchLocaleUrl, t, withLocale } from '../lib/i18n.ts';
 const { title = 'HatWiki' } = Astro.props;
 const pathname = Astro.url.pathname;
 const pageClass = pathname === '/' ? 'home-page' : pathname === '/graph' ? 'graph-page' : 'reading-page';
+const library = isLocalMultiWiki ? libraryForPage(Astro.params.slug ?? '') ?? localLibraries.find((item) => item.id === Astro.url.searchParams.get('library')) : undefined;
+const libraryHomeHref = library ? `/?library=${library.id}` : '/wiki';
 const hasLeft = Astro.slots.has('left');
 const hasAside = Astro.slots.has('right');
 const locale = getLocale(Astro.url);
@@ -26,12 +29,13 @@ const locale = getLocale(Astro.url);
       <form class="site-search" action="/wiki" role="search">
         <label class="sr-only" for="site-search">{t(locale, 'wikiSearchLabel')}</label>
         {locale === 'en' && <input type="hidden" name="lang" value="en" />}
+        {library && <input type="hidden" name="library" value={library.id} />}
         <input id="site-search" name="q" type="search" placeholder={locale === 'en' ? 'Search HatWiki' : '搜尋 HatWiki'} value={Astro.url.searchParams.get('q') ?? ''} />
         <button type="submit">{locale === 'en' ? 'Search' : '搜尋'}</button>
       </form>
       <nav class="primary-nav" aria-label={t(locale, 'primaryNavigation')}>
-        <a href={withLocale('/wiki', locale)} aria-current={pathname.startsWith('/wiki') ? 'page' : undefined}>{t(locale, 'wiki')}</a>
-        <a href={withLocale('/graph', locale)} aria-current={pathname === '/graph' ? 'page' : undefined}>{t(locale, 'graph')}</a>
+        <a href={withLocale(libraryHomeHref, locale)} aria-current={pathname.startsWith('/wiki') || library ? 'page' : undefined}>{t(locale, 'wiki')}</a>
+        <a href={withLocale(library ? `/graph?library=${library.id}` : '/graph', locale)} aria-current={pathname === '/graph' ? 'page' : undefined}>{t(locale, 'graph')}</a>
         {!isLocalMultiWiki && <a href={withLocale('/sources/new', locale)} aria-current={pathname === '/sources/new' ? 'page' : undefined}>{t(locale, 'addSource')}</a>}
       </nav>
       <div class="header-actions">

@@ -10,3 +10,11 @@ export async function getWikiEntries() {
     return namespaceLibraryEntries(library.id, entries);
   }))).flat();
 }
+
+export async function getLibraryHome(libraryId: string) {
+  const entries = await getCollection(`${libraryId}-home`);
+  return {
+    index: entries.find((entry) => entry.id === 'index')?.body ?? '',
+    log: entries.find((entry) => entry.id === 'log')?.body ?? '',
+  };
+}
