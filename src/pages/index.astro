@@ -134,6 +134,76 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
       <GraphView graph={graph} variant="loom" {locale} />
       <p class="home-graph-foot"><a href={withLocale('/graph', locale)}>{t(locale, 'homeOpenGraph')} →</a></p>
     </aside>
+
+    <section class="architecture-guide" aria-labelledby="arch-guide-title">
+      <header class="arch-guide-header">
+        <span class="arch-guide-kicker">OKF v0.2 × HatWiki</span>
+        <h2 id="arch-guide-title">{locale === 'en' ? 'Knowledge Architecture & Co-Evolution' : '知識庫架構與人機共演機制'}</h2>
+        <p class="arch-guide-subtitle">{locale === 'en' ? 'How OKF-KB and HatWiki enable humans and AI agents to co-evolve filmmaking knowledge together' : 'OKF 規範與 HatWiki 如何讓人類創作者與 AI Agent 共同沉澱、檢閱與演化影視知識'}</p>
+      </header>
+
+      <div class="arch-grid">
+        <div class="arch-card">
+          <div class="arch-card-tag">PIPELINE</div>
+          <h3>{locale === 'en' ? 'Three-Tier Knowledge Pipeline' : '三層知識流轉機制'}</h3>
+          <p class="arch-card-desc">{locale === 'en' ? 'From raw captures to production-grade formal assets' : '從原始世界碎片到生產級金標 SOP 的沉澱路徑'}</p>
+          <ul>
+            <li>
+              <strong>{locale === 'en' ? '1. Raw Evidence (Immutable)' : '1. Raw 原始存檔（不可變證據）'}</strong>
+              <span>{locale === 'en' ? 'Transcripts, social posts, and original captures. Never modified, acting as the bedrock against hallucinations.' : '逐字稿快照、社群原文與原始資產。永不修改，作為防止 AI 幻覺與回溯查證的唯一防線。'}</span>
+            </li>
+            <li>
+              <strong>{locale === 'en' ? '2. Sources (Ingest Buffer)' : '2. Sources 來源摘要（吸收緩衝區）'}</strong>
+              <span>{locale === 'en' ? 'Single-source study summaries (mostly draft). Preserves original context and tone; not used directly as SOPs.' : '單一材料吸收筆記（多為 draft 草稿）。保留作者原話與特定情境，不直接作為生產 SOP。'}</span>
+            </li>
+            <li>
+              <strong>{locale === 'en' ? '3. Formal Pages (Compiled Gold)' : '3. Formal 正式名詞頁（生產金標）'}</strong>
+              <span>{locale === 'en' ? 'Cross-model concepts, workflows, facts, and prompts. Only peer-reviewed active pages serve as agent execution standards.' : '提煉為跨模型的心法（concepts）、流程（workflows）、提示模組（prompts）與工具（entities），覆核為 active 才是 Agent 派工唯一準據。'}</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="arch-card">
+          <div class="arch-card-tag">DEFENSE</div>
+          <h3>{locale === 'en' ? 'Rules of Truth & Defense' : '嚴格防禦紀律'}</h3>
+          <p class="arch-card-desc">{locale === 'en' ? 'Built-in guards against hallucinations and stale data' : '專為無狀態模型與自動化導演設計的確定性防禦'}</p>
+          <ul>
+            <li>
+              <strong>{locale === 'en' ? 'Freshness & Scope (stale_after)' : '時效性與口徑（Freshness）'}</strong>
+              <span>{locale === 'en' ? 'Pricing, VRAM limits, and generation speeds specify basis and expiration (stale_after) to prevent outdated parameters.' : '價格、顯存需求與生成耗時均標註口徑與有效期（stale_after），過期自動示警，防止引用過時參數。'}</span>
+            </li>
+            <li>
+              <strong>{locale === 'en' ? 'Faithful Divergence' : '來源分歧並列（Divergence）'}</strong>
+              <span>{locale === 'en' ? 'Conflicting claims across creators or official docs are listed side by side without forced artificial averages.' : '各家講者或官方說法矛盾時，設立「來源分歧」段落忠實並排列出，不強行取平均或替使用者裁決。'}</span>
+            </li>
+            <li>
+              <strong>{locale === 'en' ? 'Bidirectional Topology (Wikilinks)' : '雙向圖譜網絡（Wikilinks）'}</strong>
+              <span>{locale === 'en' ? 'Connected via [[wikilink]] topology. Ingesting new material updates existing concepts rather than leaving isolated islands.' : '條目間以 [[wikilink]] 建立網狀拓撲，吸收新材料時回寫既有概念，維持全域知識有機演化。'}</span>
+            </li>
+          </ul>
+        </div>
+
+        <div class="arch-card">
+          <div class="arch-card-tag">COLLABORATION</div>
+          <h3>{locale === 'en' ? 'Humans & Agents Together' : '人機共演化 (HAT)'}</h3>
+          <p class="arch-card-desc">{locale === 'en' ? 'Living projection of the agent external memory' : '代碼大腦的活體投影視窗與人機協同'}</p>
+          <ul>
+            <li>
+              <strong>{locale === 'en' ? 'Agent External Memory (OKF-KB)' : 'Agent 的外部大腦（OKF-KB）'}</strong>
+              <span>{locale === 'en' ? 'Git-backed strongly typed Markdown is the single source of truth for stateless agent reasoning and dispatch.' : 'Git-backed 的強型別 Markdown 與 YAML 是 Agent 進行無狀態推理、連戲檢查與自動派工的外部持久記憶。'}</span>
+            </li>
+            <li>
+              <strong>{locale === 'en' ? 'Human Living Window (HatWiki)' : '人類的活體視窗（HatWiki）'}</strong>
+              <span>{locale === 'en' ? 'Projects raw code into interactive Loom graphs, rich assets, and real-time activity indicators (NEW).' : '將代碼即時投影為知識織圖（Loom Graph）、視覺資產（Assets 圖片）與最新動態標籤（NEW）。'}</span>
+            </li>
+            <li>
+              <strong>{locale === 'en' ? 'Co-Evolutionary Division of Labor' : '共演化分工（Co-Evolution）'}</strong>
+              <span>{locale === 'en' ? 'Humans govern taste, high-level decisions, and scope; Agents handle ingestion, ASR transcription, and compilation.' : '人類把握審美、決策與架構交代；Agent 承擔大量材料閱讀、逐字稿轉錄與代碼編譯，共同維護長青知識庫。'}</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
   </div>
 </Layout>
 
@@ -222,5 +292,23 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
     .home { grid-template-columns:minmax(0,1fr); }
     .home-graph { position:static; order:-1; }
     .home-graph :global(.graph-wrap--loom svg) { height:260px; }
+  }
+  .architecture-guide { grid-column:1 / -1; margin-top:20px; padding:28px 24px; border:1px solid var(--line); background:var(--panel); border-radius:6px; }
+  .arch-guide-header { margin-bottom:20px; }
+  .arch-guide-kicker { display:inline-block; color:var(--cobalt); font-size:.72rem; font-weight:800; letter-spacing:.08em; text-transform:uppercase; margin-bottom:6px; }
+  .arch-guide-header h2 { margin:0 0 6px; font-size:clamp(1.15rem,2vw,1.4rem); font-weight:800; letter-spacing:-.02em; }
+  .arch-guide-subtitle { margin:0; color:var(--muted); font-size:.86rem; line-height:1.6; max-width:52rem; }
+  .arch-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin-top:16px; }
+  .arch-card { display:flex; flex-direction:column; padding:18px; border:1px solid var(--line); background:var(--bg); border-radius:4px; }
+  .arch-card-tag { align-self:flex-start; padding:2px 8px; border-radius:999px; background:var(--soft); color:var(--muted); font-size:.65rem; font-weight:800; letter-spacing:.06em; margin-bottom:10px; }
+  .arch-card h3 { margin:0 0 4px; font-size:1rem; font-weight:700; }
+  .arch-card-desc { margin:0 0 14px; color:var(--muted); font-size:.78rem; line-height:1.45; }
+  .arch-card ul { margin:0; padding:0; list-style:none; display:flex; flex-direction:column; gap:12px; }
+  .arch-card li { font-size:.82rem; line-height:1.6; }
+  .arch-card li strong { color:var(--text); }
+  .arch-card li span { color:var(--muted); display:block; margin-top:2px; }
+  @media (max-width:960px) {
+    .arch-grid { grid-template-columns:1fr; }
+    .architecture-guide { padding:20px 16px; }
   }
 </style>
