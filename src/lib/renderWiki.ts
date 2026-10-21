@@ -6,6 +6,15 @@ const marked = new Marked({
     if (token.type === 'link' && token.href.startsWith('/') && token.href.endsWith('.md')) {
       token.href = `/wiki/${token.href.slice(1, -3)}`;
     }
+    if (token.type === 'image') {
+      const href = token.href.trim();
+      if (href.startsWith('assets/')) {
+        token.href = `/${href}`;
+      } else if (href.includes('/assets/')) {
+        const idx = href.indexOf('/assets/');
+        token.href = href.slice(idx);
+      }
+    }
   },
   extensions: [
     {

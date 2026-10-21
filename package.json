@@ -8,7 +8,9 @@
   },
   "scripts": {
     "test": "node --experimental-strip-types --test test/*.test.ts",
+    "predev": "node scripts/generate-wiki-dates.js",
     "dev": "astro dev",
+    "prebuild": "node scripts/generate-wiki-dates.js",
     "build": "astro build",
     "preview": "astro preview",
     "deploy": "astro build && wrangler deploy",

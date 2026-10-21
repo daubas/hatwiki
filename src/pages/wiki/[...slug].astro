@@ -175,7 +175,8 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
   .wiki-content :global(th), .wiki-content :global(td) { border:1px solid var(--line); padding:8px 12px; line-height:1.65; }
   .wiki-content :global(th) { background:var(--panel); }
   .wiki-content :global(pre) { max-width:100%; overflow:auto; padding:16px; background:var(--panel); border:1px solid var(--soft); font-size:.88rem; }
-  .wiki-content :global(img) { max-width:100%; height:auto; }
+  .wiki-content :global(img) { display:block; max-width:100%; height:auto; margin:16px 0 8px; border-radius:6px; border:1px solid var(--line); background:var(--panel); }
+  .wiki-content :global(p > em:first-child) { display:block; margin-top:-4px; margin-bottom:20px; color:var(--muted); font-size:.86rem; font-style:normal; }
   .wiki-content :global(blockquote) { margin:20px 0; padding:0 20px; border-left:3px solid var(--line); color:var(--muted); }
   .wiki-sources { margin-top:32px; }
   .wiki-sources ul, .wiki-side ul { margin:0; padding-left:18px; }

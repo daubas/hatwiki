@@ -8,6 +8,9 @@ export type WikiIndexItem = {
   status?: string;
   staleAfter?: string;
   pendingCandidates?: number;
+  createdAt?: string;
+  updatedAt?: string;
+  isNew?: boolean;
 };
 
 export function mergeWikiIndexPages(

@@ -48,6 +48,9 @@ export interface UiMessages {
   homeShowAll: string;
   homeShowLess: string;
   homeSearchHint: string;
+  sortByLatest: string;
+  sortByName: string;
+  badgeNew: string;
   groupConcepts: string;
   groupWorkflows: string;
   groupEntities: string;
@@ -174,6 +177,9 @@ export const ui: Record<Locale, UiMessages> = {
     homeShowAll: '顯示全部',
     homeShowLess: '收合',
     homeSearchHint: '在首頁直接搜尋全部頁面',
+    sortByLatest: '最新優先',
+    sortByName: '筆畫排序',
+    badgeNew: 'NEW',
     groupConcepts: '概念與做法',
     groupWorkflows: '工作流',
     groupEntities: '實體',
@@ -298,6 +304,9 @@ export const ui: Record<Locale, UiMessages> = {
     homeShowAll: 'Show all',
     homeShowLess: 'Show less',
     homeSearchHint: 'Search every page from here',
+    sortByLatest: 'Latest',
+    sortByName: 'A-Z',
+    badgeNew: 'NEW',
     groupConcepts: 'Concepts',
     groupWorkflows: 'Workflows',
     groupEntities: 'Entities',

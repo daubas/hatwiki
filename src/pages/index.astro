@@ -5,6 +5,7 @@ import Layout from '../components/Layout.astro';
 import { groupWikiIndexByType } from '../lib/homeCatalog.ts';
 import { getLocale, t, withLocale } from '../lib/i18n.ts';
 import { getSiteSnapshot } from '../lib/siteWiki.ts';
+import { getWikiDates } from '../lib/wikiDates.ts';
 import { buildWikiGraph } from '../lib/wikiGraph.ts';
 import { extractWikiIntro } from '../lib/wikiIntro.ts';
 import { parseWikiLog } from '../lib/wikiLog.ts';
@@ -13,14 +14,39 @@ import { mergeWikiIndexPages, type WikiIndexItem } from '../lib/wikiIndex.ts';
 const locale = getLocale(Astro.url);
 const snapshot = await getSiteSnapshot();
 const graph = buildWikiGraph(snapshot, { includeSources: false });
-const metadata: WikiIndexItem[] = (await getCollection('wiki')).map((entry) => ({
-  id: entry.id,
-  title: entry.data.title ?? entry.id,
-  ...(entry.data.description ? { description: entry.data.description } : {}),
-}));
-const catalogPages = mergeWikiIndexPages(snapshot.pages, metadata).filter((item) => item.id !== 'index' && item.status !== 'archived');
+
+const { pageDates, latestBatchDate } = getWikiDates(process.env.HATWIKI_WIKI_DIR);
+
+const metadata: WikiIndexItem[] = (await getCollection('wiki')).map((entry) => {
+  const dates = pageDates.get(entry.id);
+  const createdAt = dates?.createdAt;
+  const updatedAt = dates?.updatedAt;
+  const isNew = Boolean(latestBatchDate && createdAt === latestBatchDate);
+  return {
+    id: entry.id,
+    title: entry.data.title ?? entry.id,
+    ...(entry.data.description ? { description: entry.data.description } : {}),
+    ...(createdAt ? { createdAt } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
+    ...(isNew ? { isNew: true } : {}),
+  };
+});
+
+const catalogPages = mergeWikiIndexPages(snapshot.pages, metadata).map((item) => {
+  const dates = pageDates.get(item.id);
+  const createdAt = item.createdAt ?? dates?.createdAt;
+  const updatedAt = item.updatedAt ?? dates?.updatedAt;
+  const isNew = item.isNew ?? Boolean(latestBatchDate && createdAt === latestBatchDate);
+  return {
+    ...item,
+    ...(createdAt ? { createdAt } : {}),
+    ...(updatedAt ? { updatedAt } : {}),
+    ...(isNew ? { isNew: true } : {}),
+  };
+}).filter((item) => item.id !== 'index' && item.status !== 'archived');
+
 const groupOrder = ['concepts', 'workflows', 'entities', 'facts', 'comparisons', 'prompts', 'cases'];
-const groups = groupWikiIndexByType(catalogPages, groupOrder).filter((group) => group.group !== 'sources');
+const groups = groupWikiIndexByType(catalogPages, groupOrder, 'date').filter((group) => group.group !== 'sources');
 const COLLAPSE_AFTER = 8;
 const logFiles = import.meta.glob('../../wiki/log.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
 const indexFiles = import.meta.glob('../../wiki/index.md', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
@@ -68,6 +94,14 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
         </section>
       )}
 
+      <div class="cards-toolbar">
+        <h2 class="cards-toolbar-title">{t(locale, 'homeCatalogTitle')}</h2>
+        <div class="sort-controls" role="group" aria-label={t(locale, 'sortByLatest')}>
+          <button type="button" class="sort-btn active" data-sort="date">{t(locale, 'sortByLatest')}</button>
+          <button type="button" class="sort-btn" data-sort="title">{t(locale, 'sortByName')}</button>
+        </div>
+      </div>
+
       <div class="cards">
         {groups.map((group) => (
           <section class="card-group" aria-labelledby={`g-${group.group}`}>
@@ -75,9 +109,10 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
             {groupHints[group.group] && <p class="card-hint">{groupHints[group.group]}</p>}
             <ul class:list={[{ collapsible: group.items.length > COLLAPSE_AFTER }]} data-collapsed={group.items.length > COLLAPSE_AFTER ? 'true' : undefined}>
               {group.items.map((item, index) => (
-                <li class:list={[{ 'is-extra': index >= COLLAPSE_AFTER }]}>
+                <li class:list={[{ 'is-extra': index >= COLLAPSE_AFTER }]} data-title={item.title} data-created={item.createdAt ?? ''}>
                   <a href={withLocale(pageHref(item.id), locale)}>
                     {item.title}
+                    {item.isNew && <span class="badge-new">{t(locale, 'badgeNew')}</span>}
                     {item.status && item.status !== 'active' && <em class="card-status">{item.status}</em>}
                   </a>
                 </li>
@@ -113,6 +148,32 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
       button.setAttribute('aria-expanded', String(collapsed));
     });
   });
+
+  const sortButtons = document.querySelectorAll<HTMLButtonElement>('[data-sort]');
+  sortButtons.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.dataset.sort;
+      if (!mode) return;
+      sortButtons.forEach((b) => b.classList.toggle('active', b === btn));
+      document.querySelectorAll<HTMLUListElement>('.card-group ul').forEach((ul) => {
+        const items = Array.from(ul.querySelectorAll<HTMLLIElement>('li'));
+        items.sort((a, b) => {
+          if (mode === 'title') {
+            return (a.dataset.title || '').localeCompare(b.dataset.title || '', 'zh-Hant');
+          } else {
+            const dateA = a.dataset.created || '';
+            const dateB = b.dataset.created || '';
+            if (dateA !== dateB) return dateB.localeCompare(dateA);
+            return (a.dataset.title || '').localeCompare(b.dataset.title || '', 'zh-Hant');
+          }
+        });
+        items.forEach((item, idx) => {
+          item.classList.toggle('is-extra', idx >= 8);
+          ul.appendChild(item);
+        });
+      });
+    });
+  });
 </script>
 
 <style>
@@ -129,6 +190,12 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
   .latest a { color:var(--text); text-decoration:none; }
   .latest-note { color:var(--muted); }
   .latest a:hover { color:var(--cobalt); }
+  .cards-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:-14px; }
+  .cards-toolbar-title { margin:0; font-size:1rem; font-weight:700; }
+  .sort-controls { display:inline-flex; border:1px solid var(--line); padding:2px; gap:2px; background:var(--panel); border-radius:4px; }
+  .sort-btn { padding:3px 10px; border:0; background:transparent; color:var(--muted); font:inherit; font-size:.76rem; font-weight:600; cursor:pointer; border-radius:2px; transition:all .15s ease; }
+  .sort-btn:hover { color:var(--text); }
+  .sort-btn.active { background:var(--cobalt); color:#ffffff; }
   .cards { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr)); gap:16px; align-items:start; }
   .card-group { display:grid; gap:6px; min-width:0; padding:16px; border:1px solid var(--line); background:var(--panel); }
   .card-group h2 { margin:0; font-size:1rem; }
@@ -136,9 +203,10 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
   .card-hint { margin:0 0 6px; color:var(--muted); font-size:.76rem; line-height:1.4; }
   .card-group ul { margin:0; padding:0; list-style:none; }
   .card-group ul[data-collapsed="true"] .is-extra { display:none; }
-  .card-group li a { display:block; padding:6px 0; border-top:1px solid var(--line); color:var(--text); font-size:.86rem; line-height:1.4; text-decoration:none; overflow-wrap:anywhere; }
+  .card-group li a { display:flex; align-items:center; flex-wrap:wrap; gap:4px; padding:6px 0; border-top:1px solid var(--line); color:var(--text); font-size:.86rem; line-height:1.4; text-decoration:none; overflow-wrap:anywhere; }
   .card-group li a:hover { color:var(--cobalt); }
-  .card-status { margin-left:8px; color:var(--muted); font-size:.64rem; font-style:normal; letter-spacing:.06em; text-transform:uppercase; }
+  .badge-new { display:inline-flex; align-items:center; justify-content:center; padding:1px 6px; border-radius:999px; background:#059669; color:#ffffff; font-size:.62rem; font-weight:800; letter-spacing:.04em; line-height:1.2; }
+  .card-status { margin-left:auto; color:var(--muted); font-size:.64rem; font-style:normal; letter-spacing:.06em; text-transform:uppercase; }
   .card-toggle { justify-self:start; min-height:32px; padding:4px 10px; border:1px solid var(--line); background:transparent; color:var(--text); font:inherit; font-size:.78rem; font-weight:700; cursor:pointer; }
   .card-toggle:hover { border-color:var(--cobalt); color:var(--cobalt); }
   .home-graph { position:sticky; top:88px; display:grid; gap:10px; min-width:0; }

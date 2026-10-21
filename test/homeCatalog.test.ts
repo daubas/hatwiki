@@ -54,6 +54,24 @@ test('sorts items within a group by title using zh-Hant collation', () => {
   assert.deepEqual(groups[0].items.map((entry) => entry.title), ['一', '乙', '三']);
 });
 
+test('sorts items within a group by date descending when requested', () => {
+  const groups = groupWikiIndexByType(
+    [
+      { id: 'concepts/old', title: '舊頁面', createdAt: '2026-10-10' },
+      { id: 'concepts/new', title: '最新頁面', createdAt: '2026-10-21' },
+      { id: 'concepts/mid', title: '中期頁面', createdAt: '2026-10-18' },
+    ],
+    ['concepts'],
+    'date',
+  );
+
+  assert.deepEqual(groups[0].items.map((entry) => entry.id), [
+    'concepts/new',
+    'concepts/mid',
+    'concepts/old',
+  ]);
+});
+
 test('returns an empty array for empty input', () => {
   assert.deepEqual(groupWikiIndexByType([], ['concepts']), []);
   assert.deepEqual(groupWikiIndexByType([], []), []);
