@@ -1,5 +1,6 @@
 ---
 import WebMcpRegistration from './WebMcpRegistration.astro';
+import { isLocalMultiWiki } from '../lib/wikiEntries.ts';
 import { getLocale, LOCALES, switchLocaleUrl, t, withLocale } from '../lib/i18n.ts';
 const { title = 'HatWiki' } = Astro.props;
 const pathname = Astro.url.pathname;
@@ -31,13 +32,13 @@ const locale = getLocale(Astro.url);
       <nav class="primary-nav" aria-label={t(locale, 'primaryNavigation')}>
         <a href={withLocale('/wiki', locale)} aria-current={pathname.startsWith('/wiki') ? 'page' : undefined}>{t(locale, 'wiki')}</a>
         <a href={withLocale('/graph', locale)} aria-current={pathname === '/graph' ? 'page' : undefined}>{t(locale, 'graph')}</a>
-        <a href={withLocale('/sources/new', locale)} aria-current={pathname === '/sources/new' ? 'page' : undefined}>{t(locale, 'addSource')}</a>
+        {!isLocalMultiWiki && <a href={withLocale('/sources/new', locale)} aria-current={pathname === '/sources/new' ? 'page' : undefined}>{t(locale, 'addSource')}</a>}
       </nav>
       <div class="header-actions">
         <nav class="language-switch" aria-label={t(locale, 'language')}>
           {LOCALES.map((item) => <a href={switchLocaleUrl(Astro.url, item)} aria-current={item === locale ? 'page' : undefined}>{item === 'zh-Hant' ? '繁' : 'EN'}</a>)}
         </nav>
-        <a
+        {isLocalMultiWiki ? <span class="meta">本機唯讀</span> : <a
           id="account-link"
           class="account"
           href={withLocale('/auth/login', locale)}
@@ -46,7 +47,7 @@ const locale = getLocale(Astro.url);
           data-login-label={`GitHub ${t(locale, 'login')}`}
           data-signed-in-label={t(locale, 'signedInAs')}
           data-logout-label={t(locale, 'logout')}
-        ><span id="account-label"><span class="account-long">GitHub&nbsp;</span>{t(locale, 'login')}</span> <span aria-hidden="true">↗</span></a>
+        ><span id="account-label"><span class="account-long">GitHub&nbsp;</span>{t(locale, 'login')}</span> <span aria-hidden="true">↗</span></a>}
       </div>
     </header>
     <div class:list={['shell', { 'shell--with-left': hasLeft, 'shell--with-aside': hasAside }]}>

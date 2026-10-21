@@ -1,24 +1,27 @@
 ---
-import { getCollection } from 'astro:content';
+import { getWikiEntries, isLocalMultiWiki } from '../../lib/wikiEntries.ts';
 import Layout from '../../components/Layout.astro';
+import { localLibraries, libraryForPage } from '../../lib/localLibraries.ts';
 import WikiStatus from '../../components/WikiStatus.astro';
 import { getLocale, t, withLocale } from '../../lib/i18n.ts';
 import { getSiteSnapshot } from '../../lib/siteWiki.ts';
 import { mergeWikiIndexPages, type WikiIndexItem } from '../../lib/wikiIndex.ts';
 
 const locale = getLocale(Astro.url);
-const metadata: WikiIndexItem[] = (await getCollection('wiki'))
+const metadata: WikiIndexItem[] = (await getWikiEntries())
   .map((entry) => ({
     id: entry.id,
     title: entry.data.title ?? entry.id,
     ...(entry.data.description ? { description: entry.data.description } : {}),
     ...(entry.data.tags?.length ? { tags: entry.data.tags } : {}),
   }));
-const showDrafts = Astro.url.searchParams.get('drafts') === '1';
+const showDrafts = Astro.url.searchParams.get('drafts') === '1' || (isLocalMultiWiki && Astro.url.searchParams.get('drafts') !== '0');
 const draftsHref = (() => {
   const next = new URL(Astro.url);
-  if (showDrafts) next.searchParams.delete('drafts');
-  else next.searchParams.set('drafts', '1');
+  if (showDrafts) {
+    if (isLocalMultiWiki) next.searchParams.set('drafts', '0');
+    else next.searchParams.delete('drafts');
+  } else next.searchParams.set('drafts', '1');
   return `${next.pathname}${next.search}`;
 })();
 const pages = mergeWikiIndexPages((await getSiteSnapshot()).pages, metadata, { includeDrafts: showDrafts })
@@ -33,13 +36,19 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
       <a class="back-link" href={withLocale('/', locale)}>← {t(locale, 'wikiIndexBack')}</a>
       <p class="eyebrow">{t(locale, 'wikiIndexTitle')}</p>
       <h1 id="wiki-index-title">{t(locale, 'wikiIndexTitle')}</h1>
-      <p class="index-description">{t(locale, 'wikiIndexDescription')}</p>
+      <p class="index-description">{isLocalMultiWiki ? '跨庫查找，或選擇一個知識庫瀏覽。' : t(locale, 'wikiIndexDescription')}</p>
     </header>
 
     <form id="wiki-search-form" class="search-panel" role="search" data-result-label={t(locale, 'wikiResultCount')}>
+      {isLocalMultiWiki && <label class="search-field" for="library-filter">知識庫
+        <select id="library-filter" name="library">
+          <option value="">全部知識庫</option>
+          {localLibraries.map((library) => <option value={library.id} selected={Astro.url.searchParams.get('library') === library.id}>{library.title}</option>)}
+        </select>
+      </label>}
       <div class="search-row">
         <label class="search-field" for="wiki-search">
-          <span>{t(locale, 'wikiSearchLabel')}</span>
+          <span>{isLocalMultiWiki ? '搜尋知識條目' : t(locale, 'wikiSearchLabel')}</span>
           <input
             id="wiki-search"
             name="q"
@@ -56,7 +65,7 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
         <button id="wiki-search-clear" class="clear-search" type="button" hidden>{t(locale, 'wikiSearchClear')}</button>
       </div>
       <p id="wiki-search-hint" class="search-hint">{t(locale, 'wikiSearchHint')}</p>
-      <a class="drafts-toggle" href={draftsHref}>{showDrafts ? t(locale, 'hideDrafts') : t(locale, 'showDrafts')}</a>
+      <a class="drafts-toggle" data-next-drafts={showDrafts ? '0' : '1'} href={draftsHref}>{showDrafts ? t(locale, 'hideDrafts') : t(locale, 'showDrafts')}</a>
     </form>
 
     <p id="wiki-results-status" class="results-status" role="status" aria-live="polite"></p>
@@ -64,7 +73,7 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
       {pages.map((page) => (
         <li class="wiki-result" data-page-id={page.id}>
           <a href={withLocale(pageHref(page.id), locale)}>
-            <span class="result-id">{page.id}</span>
+            <span class="result-id">{isLocalMultiWiki ? `${libraryForPage(page.id)?.title} · ${page.id.split('/').slice(1).join('/')}` : page.id}</span>
             <strong>{page.title}</strong>
             <WikiStatus status={page.status} staleAfter={page.staleAfter} pendingCandidates={page.pendingCandidates} {locale} compact />
             {page.description && <span class="result-description">{page.description}</span>}
@@ -79,9 +88,11 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
 
 <script>
   import { filterWikiIndex, type WikiIndexItem } from '../../lib/wikiIndex.ts';
+  import { filterLibrary } from '../../lib/localLibraries.ts';
 
   const form = document.querySelector<HTMLFormElement>('#wiki-search-form');
   const input = document.querySelector<HTMLInputElement>('#wiki-search');
+  const library = document.querySelector<HTMLSelectElement>('#library-filter');
   const clear = document.querySelector<HTMLButtonElement>('#wiki-search-clear');
   const status = document.querySelector<HTMLElement>('#wiki-results-status');
   const empty = document.querySelector<HTMLElement>('#wiki-search-empty');
@@ -91,7 +102,7 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
   const resultLabel = form?.dataset.resultLabel || 'results';
 
   const render = (query: string) => {
-    const visible = new Set(filterWikiIndex(items, query).map((item) => item.id));
+    const visible = new Set(filterWikiIndex(filterLibrary(items, library?.value ?? ''), query).map((item) => item.id));
     let count = 0;
     for (const row of rows) {
       const isVisible = visible.has(row.dataset.pageId || '');
@@ -101,9 +112,20 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
     if (status) status.textContent = `${count} ${resultLabel}`;
     if (empty) empty.hidden = count !== 0;
     if (clear) clear.hidden = query.trim().length === 0;
+    const url = new URL(location.href);
+    if (query) url.searchParams.set('q', query); else url.searchParams.delete('q');
+    if (library?.value) url.searchParams.set('library', library.value); else url.searchParams.delete('library');
+    history.replaceState(null, '', url);
+    const drafts = document.querySelector<HTMLAnchorElement>('.drafts-toggle');
+    if (drafts) {
+      const next = new URL(url);
+      next.searchParams.set('drafts', drafts.dataset.nextDrafts || '1');
+      drafts.href = next.pathname + next.search;
+    }
   };
 
   form?.addEventListener('submit', (event) => event.preventDefault());
+  library?.addEventListener('change', () => render(input?.value || ''));
   input?.addEventListener('input', () => render(input.value));
   input?.addEventListener('keydown', (event) => {
     if (event.key === 'Escape' && input.value) {
@@ -133,6 +155,7 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
   .search-panel { display:grid; gap:12px; padding:20px; border:1px solid var(--line); background:var(--panel); }
   .search-row { display:flex; align-items:end; gap:12px; min-width:0; }
   .search-field { display:grid; flex:1 1 300px; min-width:0; gap:8px; color:var(--text); font-size:.8rem; font-weight:800; }
+  .search-field select { min-height:44px; padding:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; }
   .search-field input { width:100%; min-width:0; min-height:48px; padding:10px 12px; border:1px solid var(--line); border-radius:0; background:var(--bg); color:var(--text); font:inherit; font-weight:500; }
   .search-field input::placeholder { color:var(--muted); opacity:1; }
   .clear-search { flex:0 0 auto; min-height:48px; padding:10px 14px; border:1px solid var(--line); border-radius:0; background:var(--bg); color:var(--text); font:inherit; cursor:pointer; }

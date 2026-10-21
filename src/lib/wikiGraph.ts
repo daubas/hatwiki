@@ -1,3 +1,4 @@
+import { libraryForPage } from './localLibraries.ts';
 import { normalizeMarkdownTarget, resolveLink } from './wikiLinks.ts';
 import { isDraftStatus, type PublicPage, type PublicSnapshot } from './contracts.ts';
 
@@ -28,7 +29,7 @@ function isVisiblePage(page: PublicPage, options: WikiGraphOptions): boolean {
   if (status === 'archived' || status === 'deprecated') return false;
   if (!options.includeDrafts && isDraftStatus(page.status)) return false;
   if (['catalog', 'index'].includes(segments.at(-1) || '')) return false;
-  return !!options.includeSources || !['sources', 'research'].includes(segments[0]);
+  return !!options.includeSources || !['sources', 'research'].includes(segments[libraryForPage(page.pageId) ? 1 : 0]);
 }
 
 export function buildWikiGraph(snapshot: PublicSnapshot, options: WikiGraphOptions = {}): WikiGraph {
@@ -65,7 +66,7 @@ function graphForPages(snapshot: PublicSnapshot, visiblePages: PublicPage[]): Wi
   }
   const nodes = pages.map((node) => ({
     ...node,
-    group: node.id.includes('/') ? node.id.split('/')[0] : 'root',
+    group: node.id.includes('/') ? node.id.split('/')[libraryForPage(node.id) ? 1 : 0] : 'root',
     backlinks: backlinks.get(node.id) || 0,
     connections: neighbors.get(node.id)?.size || 0,
   }));

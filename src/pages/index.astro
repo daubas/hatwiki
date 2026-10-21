@@ -1,6 +1,7 @@
 ---
-import { getCollection } from 'astro:content';
+import { getWikiEntries, isLocalMultiWiki } from '../lib/wikiEntries.ts';
 import GraphView from '../components/GraphView.astro';
+import LocalLibraryHome from '../components/LocalLibraryHome.astro';
 import Layout from '../components/Layout.astro';
 import { groupWikiIndexByType } from '../lib/homeCatalog.ts';
 import { getLocale, t, withLocale } from '../lib/i18n.ts';
@@ -13,11 +14,11 @@ import { mergeWikiIndexPages, type WikiIndexItem } from '../lib/wikiIndex.ts';
 
 const locale = getLocale(Astro.url);
 const snapshot = await getSiteSnapshot();
-const graph = buildWikiGraph(snapshot, { includeSources: false });
+const graph = isLocalMultiWiki ? { nodes: [], edges: [] } : buildWikiGraph(snapshot, { includeSources: false });
 
 const { pageDates, latestBatchDate } = getWikiDates(process.env.HATWIKI_WIKI_DIR);
 
-const metadata: WikiIndexItem[] = (await getCollection('wiki')).map((entry) => {
+const metadata: WikiIndexItem[] = (await getWikiEntries()).map((entry) => {
   const dates = pageDates.get(entry.id);
   const createdAt = dates?.createdAt;
   const updatedAt = dates?.updatedAt;
@@ -69,7 +70,7 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
 ---
 
 <Layout title="Humans and Agents Together">
-  <div class="home">
+  {isLocalMultiWiki ? <LocalLibraryHome {snapshot} /> : <div class="home">
     <main class="home-main">
       {intro ? (
         <header class="intro">
@@ -204,7 +205,7 @@ const pageHref = (pageId: string) => `/wiki/${pageId.split('/').map(encodeURICom
         </div>
       </div>
     </section>
-  </div>
+  </div>}
 </Layout>
 
 <script>

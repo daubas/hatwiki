@@ -3,8 +3,8 @@ import sanitizeHtml from 'sanitize-html';
 
 const marked = new Marked({
   walkTokens(token) {
-    if (token.type === 'link' && token.href.startsWith('/') && token.href.endsWith('.md')) {
-      token.href = `/wiki/${token.href.slice(1, -3)}`;
+    if (token.type === 'link' && token.href.startsWith('/') && /\.md(?:[?#]|$)/.test(token.href)) {
+      token.href = `/wiki/${token.href.slice(1).replace(/\.md(?=[?#]|$)/, '')}`;
     }
     if (token.type === 'image') {
       const href = token.href.trim();

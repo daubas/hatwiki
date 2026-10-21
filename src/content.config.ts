@@ -1,10 +1,9 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { wikiLoaderOptions } from './lib/wikiLoader.ts';
+import { localLibraries } from './lib/localLibraries.ts';
 
-const wiki = defineCollection({
-  loader: glob(wikiLoaderOptions(process.env.HATWIKI_WIKI_DIR)),
-  schema: z.object({
+const schema = z.object({
     type: z.string(),
     title: z.string(),
     description: z.string().optional(),
@@ -27,7 +26,10 @@ const wiki = defineCollection({
   }).transform((data) => ({
     ...data,
     description: data.description ?? data.summary,
-  })),
-});
+  }));
 
-export const collections = { wiki };
+export const collections = process.env.HATWIKI_LOCAL_MULTI === '1'
+  ? Object.fromEntries(localLibraries.map((library) => [library.id, defineCollection({
+    loader: glob(wikiLoaderOptions(library.directory)), schema,
+  })]))
+  : { wiki: defineCollection({ loader: glob(wikiLoaderOptions(process.env.HATWIKI_WIKI_DIR)), schema }) };

@@ -1,5 +1,7 @@
 ---
 import Layout from '../../components/Layout.astro';
+import { isLocalMultiWiki } from '../../lib/wikiEntries.ts';
+import { libraryForPage } from '../../lib/localLibraries.ts';
 import GraphView from '../../components/GraphView.astro';
 import WikiStatus from '../../components/WikiStatus.astro';
 import WikiContents from '../../components/WikiContents.astro';
@@ -16,6 +18,7 @@ const snapshot = await getSiteSnapshot();
 const wiki = createPublicWiki({ readSnapshot: async () => snapshot });
 const locale = getLocale(Astro.url);
 const pageId = Astro.params.slug ?? '';
+const library = isLocalMultiWiki ? libraryForPage(pageId) : undefined;
 const requestedVariant = Astro.url.searchParams.get('variant')?.trim() || undefined;
 const page = await wiki.readPage(pageId, requestedVariant);
 if (!page) return new Response(t(locale, 'notFound'), { status: 404 });
@@ -49,13 +52,13 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
     <header class="wiki-page-header">
       <nav class="breadcrumbs" aria-label={t(locale, 'breadcrumbs')}>
         <a href={withLocale('/', locale)}>{t(locale, 'home')}</a><span aria-hidden="true">/</span>
-        <a href={withLocale('/wiki', locale)}>{t(locale, 'wiki')}</a><span aria-hidden="true">/</span>
+        <a href={library ? `/wiki?library=${library.id}&drafts=1` : withLocale('/wiki', locale)}>{library?.title ?? t(locale, 'wiki')}</a><span aria-hidden="true">/</span>
         <span aria-current="page">{page.title}</span>
       </nav>
       <h1 id="wiki-page-title">{page.title}</h1>
       <nav class="page-tabs" aria-label={locale === 'en' ? 'Page actions' : '頁面操作'}>
         <a href="#wiki-content" aria-current="page">{locale === 'en' ? 'Read' : '閱讀'}</a>
-        <a href={editHref}>{locale === 'en' ? 'Edit source' : '編輯原稿'}</a>
+        {!isLocalMultiWiki && <a href={editHref}>{locale === 'en' ? 'Edit source' : '編輯原稿'}</a>}
         <a href="#page-information">{locale === 'en' ? 'Page information' : '頁面資訊'}</a>
       </nav>
       {page.description && <p class="page-description">{page.description}</p>}
@@ -64,7 +67,7 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
 
     <WikiStatus status={requestedVariant ? undefined : page.status} staleAfter={requestedVariant ? undefined : page.staleAfter} pendingCandidates={requestedVariant ? undefined : page.pendingCandidates} {locale} />
     <WikiContents {outline} {hasSources} {locale} position="inline" />
-    {page.pageId.startsWith('sources/') && <p class="source-notice">{locale === 'en' ? 'This page summarizes a source. Check the original evidence before using its claims.' : '這是來源摘要頁。引用其中的說法前，請回到原始資料核對。'}</p>}
+    {(page.pageId.startsWith('sources/') || (isLocalMultiWiki && page.pageId.split('/')[1] === 'sources')) && <p class="source-notice">{locale === 'en' ? 'This page summarizes a source. Check the original evidence before using its claims.' : '這是來源摘要頁。引用其中的說法前，請回到原始資料核對。'}</p>}
 
     {variants.length > 0 && <section class="wiki-versions" aria-labelledby="wiki-versions-title">
       <p class="section-kicker" id="wiki-versions-title">{t(locale, 'pageVersions')}</p>
@@ -106,7 +109,7 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
         <dt>{t(locale, 'wikiPageId')}</dt><dd><code>{page.pageId}</code></dd>
         <dt>{t(locale, 'graphRevision')}</dt><dd><code>{page.revision}</code></dd>
       </dl>
-      <a href={editHref}>{locale === 'en' ? 'Open the source editor' : '開啟原稿編輯器'}</a>
+      {!isLocalMultiWiki && <a href={editHref}>{locale === 'en' ? 'Open the source editor' : '開啟原稿編輯器'}</a>}
     </details>
   </article>
 

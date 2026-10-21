@@ -6,6 +6,7 @@ export type CollectionEntry = {
   data: {
     title?: string;
     description?: string;
+    tags?: string[];
     resource?: unknown;
     sources?: unknown;
     pendingCandidates?: unknown;

@@ -10,6 +10,7 @@ export default defineConfig({
   adapter: cloudflare({ imageService: 'passthrough' }),
   session: false,
   vite: {
+    define: { 'import.meta.env.HATWIKI_LOCAL_MULTI': JSON.stringify(process.env.HATWIKI_LOCAL_MULTI ?? '') },
     server: {
       allowedHosts: true,
       ...(wikiRealPath ? { fs: { allow: ['.', wikiRealPath] } } : {}),
