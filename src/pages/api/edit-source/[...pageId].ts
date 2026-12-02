@@ -21,7 +21,7 @@ export const GET: APIRoute = async ({ request, params }) => {
         const res = await fetch(new URL(`/__local-wiki-file?pageId=${encodeURIComponent(pageId)}`, request.url));
         if (!res.ok) return null;
         const data = await res.json() as { baseSha: string; content: string };
-        return { baseSha: data.baseSha, content: data.content };
+        return { sha: data.baseSha, content: data.content };
       },
     );
   }
