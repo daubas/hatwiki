@@ -14,13 +14,10 @@
     "WIKI_BRANCH_MODE": "off",
     "WIKI_ROOT": "."
   },
-  // Replace database_id and bucket_name after creating dedicated Cloudflare resources:
-  // npx wrangler d1 create hatwiki-growth-hitl-state
-  // npx wrangler r2 bucket create hatwiki-growth-hitl-public
   "d1_databases": [{
     "binding": "HATWIKI_STATE",
     "database_name": "hatwiki-growth-hitl-state",
-    "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+    "database_id": "15957657-0e35-4883-bf26-8a46df2e5472",
     "migrations_dir": "migrations"
   }],
   "r2_buckets": [{
