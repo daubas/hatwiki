@@ -1,4 +1,5 @@
 ---
+import { env } from 'cloudflare:workers';
 import { getCollection } from 'astro:content';
 import Layout from '../../components/Layout.astro';
 import WikiStatus from '../../components/WikiStatus.astro';
@@ -14,7 +15,9 @@ const metadata: WikiIndexItem[] = (await getCollection('wiki'))
     ...(entry.data.description ? { description: entry.data.description } : {}),
     ...(entry.data.tags?.length ? { tags: entry.data.tags } : {}),
   }));
-const showDrafts = Astro.url.searchParams.get('drafts') === '1';
+const defaultShowDrafts = (env as Record<string, string | undefined>).WIKI_SHOW_DRAFTS === '1';
+const draftsParam = Astro.url.searchParams.get('drafts');
+const showDrafts = draftsParam === '1' ? true : draftsParam === '0' ? false : defaultShowDrafts;
 const draftsHref = (() => {
   const next = new URL(Astro.url);
   if (showDrafts) next.searchParams.delete('drafts');
