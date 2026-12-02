@@ -7,15 +7,36 @@ import { handleEditRequest, withEditLinks } from '../../lib/editHttp.ts';
 import { createEditPageService } from '../../lib/editPageService.ts';
 import { createGitHubAppAuth } from '../../lib/githubAppAuth.ts';
 import { createGitHubRepository } from '../../lib/githubRepository.ts';
+import { isLocalDevMode, resolveSessionActor } from '../../lib/localDevMode.ts';
 import { createR2Publisher } from '../../lib/r2Publisher.ts';
-import { readSessionCookie } from '../../lib/sessionCookie.ts';
 import { completeSourceEdit } from '../../lib/sourceEdit.ts';
 import { getSiteWiki } from '../../lib/siteWiki.ts';
 import { contributorBranchFor, getWikiProjectionNamespace, getWikiPublicRef, getWikiRepositoryConfig, isContributorBranchMode, isLiveBranchMode } from '../../lib/wikiRepositoryConfig.ts';
 
 export const POST: APIRoute = async ({ request }) => {
-  const actor = env.SESSION_SECRET ? await readSessionCookie(env.SESSION_SECRET, request.headers.get('Cookie')) : null;
+  const actor = await resolveSessionActor(request, env, import.meta.env.DEV);
   if (!actor) return handleEditRequest(request, null, async () => { throw new Error('unreachable'); });
+  if (isLocalDevMode(env, import.meta.env.DEV)) {
+    const wiki = await getSiteWiki();
+    const publisher = createR2Publisher(env.HATWIKI_PUBLIC, env.WIKI_REPO || 'local/dev');
+    return handleEditRequest(request, actor, async (_editActor, input) => {
+      if (!await wiki.readPage(input.pageId)) throw new Error('page_not_found');
+      const res = await fetch(new URL('/__local-wiki-file', request.url), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pageId: input.pageId, baseSha: input.baseSha, content: input.content }),
+      });
+      const body = await res.json() as { error?: string; revision?: string };
+      if (!res.ok) throw new Error(body.error || 'local_write_failed');
+      const revision = body.revision || 'local-dev';
+      await publisher.publishPage({ pageId: input.pageId, revision, content: input.content });
+      return withEditLinks({
+        status: 'committed',
+        pageId: input.pageId,
+        revision,
+      }, input.pageId, request.url, env.WIKI_REPO || 'local/dev');
+    });
+  }
   if (!env.GITHUB_APP_ID || !env.GITHUB_CLIENT_ID || !env.GITHUB_CLIENT_SECRET || !env.GITHUB_PRIVATE_KEY) {
     return Response.json({ error: 'github_app_not_configured' }, { status: 503 });
   }

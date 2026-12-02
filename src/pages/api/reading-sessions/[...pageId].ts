@@ -2,16 +2,13 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 
 import { createD1ReadingSessionStore } from '../../../lib/d1ReadingSessionStore.ts';
+import { resolveSessionActor } from '../../../lib/localDevMode.ts';
 import {
   handleGetReadingSessionRequest,
   handleSaveReadingSessionRequest,
 } from '../../../lib/readingSessionHttp.ts';
-import { readSessionCookie } from '../../../lib/sessionCookie.ts';
 
-const actorFor = (request: Request) =>
-  env.SESSION_SECRET
-    ? readSessionCookie(env.SESSION_SECRET, request.headers.get('Cookie'))
-    : Promise.resolve(null);
+const actorFor = (request: Request) => resolveSessionActor(request, env, import.meta.env.DEV);
 
 export const GET: APIRoute = async ({ request, params }) => {
   const actor = await actorFor(request);
