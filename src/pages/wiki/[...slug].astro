@@ -1,6 +1,7 @@
 ---
 import Layout from '../../components/Layout.astro';
 import GraphView from '../../components/GraphView.astro';
+import ReadingSurface from '../../components/ReadingSurface.astro';
 import WikiStatus from '../../components/WikiStatus.astro';
 import WikiContents from '../../components/WikiContents.astro';
 import { getLocale, t, withLocale } from '../../lib/i18n.ts';
@@ -55,6 +56,7 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
       <h1 id="wiki-page-title">{page.title}</h1>
       <nav class="page-tabs" aria-label={locale === 'en' ? 'Page actions' : '頁面操作'}>
         <a href="#wiki-content" aria-current="page">{locale === 'en' ? 'Read' : '閱讀'}</a>
+        <a href="#reading-surface">{locale === 'en' ? 'Reading guide' : 'A2UI 共讀'}</a>
         <a href={editHref}>{locale === 'en' ? 'Edit source' : '編輯原稿'}</a>
         <a href="#page-information">{locale === 'en' ? 'Page information' : '頁面資訊'}</a>
       </nav>
@@ -85,6 +87,8 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
         <pre>{diff.map((line) => `${line.kind === 'added' ? '+ ' : line.kind === 'removed' ? '- ' : '  '}${line.text}`).join('\n')}</pre>
       </details>}
     </section>}
+
+    <ReadingSurface pageId={page.pageId} {editHref} {locale} />
 
     <section id="wiki-content" class="wiki-content" aria-label={locale === 'en' ? 'Article content' : '條目內容'} set:html={html} />
 

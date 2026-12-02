@@ -146,3 +146,43 @@ test('write tools preserve actionable API error codes', async () => {
     /workspace_stale/,
   );
 });
+
+test('registers A2UI reading tools when a readingSurface bridge is provided', async () => {
+  const registered: any[] = [];
+  const calls: Array<{ method: string; arg: unknown }> = [];
+  const readingSurface = {
+    renderRound: async (payload: any) => {
+      calls.push({ method: 'renderRound', arg: payload });
+      return { status: 'rendered' as const, pageId: payload.pageId, round: payload.round, cardCount: payload.cards.length };
+    },
+    getResponses: async (pageId?: string) => {
+      calls.push({ method: 'getResponses', arg: pageId });
+      return { status: 'awaiting_submission' as const, pageId: pageId ?? 'cases/joeman', round: 1, submission: null, formattedSummary: '' };
+    },
+  };
+
+  await registerBrowserReadTools(
+    { registerTool: async (tool: any) => registered.push(tool) },
+    async () => ({ ok: true, json: async () => ({}) } as Response),
+    'anonymous',
+    { readingSurface },
+  );
+
+  assert.deepEqual(registered.map(({ name }) => name), ['search_wiki', 'read_page', 'render_reading_ui', 'get_reading_responses']);
+  const renderTool = registered.find(({ name }) => name === 'render_reading_ui');
+  const getTool = registered.find(({ name }) => name === 'get_reading_responses');
+  assert.equal(renderTool.annotations.readOnlyHint, false);
+  assert.equal(getTool.annotations.readOnlyHint, true);
+
+  const receipt = await renderTool.execute({
+    pageId: 'cases/joeman',
+    round: 1,
+    cards: [{ id: 'p1', kind: 'passage', title: '重點', body: '內容' }],
+  });
+  assert.deepEqual(receipt, { status: 'rendered', pageId: 'cases/joeman', round: 1, cardCount: 1 });
+  await assert.rejects(renderTool.execute({ pageId: '../bad', round: 1, cards: [] }), /invalid_input/);
+
+  const responses = await getTool.execute({ pageId: 'cases/joeman' });
+  assert.equal(responses.status, 'awaiting_submission');
+  assert.equal(calls.length, 2);
+});

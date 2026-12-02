@@ -1,0 +1,157 @@
+---
+type Props = {
+  pageId: string;
+  editHref: string;
+  locale: 'zh-Hant' | 'en';
+};
+
+const { pageId, editHref, locale } = Astro.props;
+const copy = locale === 'en'
+  ? {
+      kicker: 'A2UI READING GUIDE',
+      title: 'Co-read & clarify with Chrome Agent',
+      idleStatus: 'Ready for Chrome WebMCP.',
+      empty: 'Open your Chrome WebMCP sidebar agent and ask it to break down this page into interactive reading cards.',
+    }
+  : {
+      kicker: 'A2UI 共讀面板',
+      title: '與 Chrome Agent 逐段釐清本頁',
+      idleStatus: '等待 Chrome WebMCP 載入共讀卡片。',
+      empty: '打開 Chrome 側邊欄 Agent，請它帶你拆解本頁重點；卡片會直接顯示在這裡供你點選與回饋。',
+    };
+---
+
+<section
+  id="reading-surface"
+  class="reading-surface"
+  data-reading-surface
+  data-page-id={pageId}
+  data-edit-href={editHref}
+  data-locale={locale}
+  aria-labelledby="reading-surface-title"
+>
+  <header class="rs-header">
+    <p class="rs-kicker">{copy.kicker}</p>
+    <h2 id="reading-surface-title">{copy.title}</h2>
+    <p class="rs-status" data-reading-status data-state="idle" role="status" aria-live="polite">{copy.idleStatus}</p>
+  </header>
+  <p class="rs-empty" data-reading-empty>{copy.empty}</p>
+  <div data-reading-body></div>
+</section>
+
+<style is:global>
+  .reading-surface {
+    margin: 20px 0 28px;
+    padding: 18px 20px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+  }
+  .rs-kicker {
+    margin: 0 0 4px;
+    color: var(--accent);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+  }
+  .rs-header h2 {
+    margin: 0 0 8px;
+    font-size: 1.12rem;
+  }
+  .rs-status {
+    margin: 0 0 12px;
+    padding: 8px 12px;
+    border-left: 3px solid var(--line);
+    background: var(--soft);
+    color: var(--muted);
+    font-size: 0.88rem;
+  }
+  .rs-status[data-state="ready"] { border-left-color: var(--accent); color: var(--text); }
+  .rs-status[data-state="submitted"] { border-left-color: var(--lime); color: var(--lime); }
+  .rs-empty { margin: 0; color: var(--muted); font-size: 0.92rem; }
+  .rs-round-header { margin-bottom: 14px; }
+  .rs-round-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    background: var(--accent);
+    color: var(--bg);
+    font-size: 0.78rem;
+    font-weight: 800;
+  }
+  .rs-context, .rs-summary { margin: 8px 0 0; font-size: 0.92rem; line-height: 1.5; }
+  .rs-form { display: grid; gap: 12px; }
+  .rs-card {
+    padding: 14px;
+    border: 1px solid var(--line);
+    background: rgb(9 17 26 / 0.55);
+  }
+  .rs-card--callout { border-left: 3px solid #ffb86c; }
+  .rs-card--conclusion_draft { border-left: 3px solid var(--lime); }
+  .rs-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+  .rs-card-title { margin: 0; font-size: 0.98rem; }
+  .rs-badge {
+    padding: 2px 7px;
+    border: 1px solid var(--line);
+    font-size: 0.74rem;
+    color: var(--accent);
+  }
+  .rs-badge--causal_unestablished { color: #ffb86c; border-color: #ffb86c; }
+  .rs-badge--human_judgment { color: var(--lime); border-color: var(--lime); }
+  .rs-card-body { margin: 8px 0; font-size: 0.92rem; line-height: 1.55; }
+  .rs-source-ref { margin: 0 0 8px; color: var(--muted); font-size: 0.8rem; }
+  .rs-options { display: grid; gap: 6px; margin: 8px 0; }
+  .rs-option { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; cursor: pointer; }
+  .rs-draft-pre {
+    margin: 8px 0;
+    padding: 10px;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    font-size: 0.84rem;
+    white-space: pre-wrap;
+  }
+  .rs-draft-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+  .rs-btn-secondary, .rs-btn-link {
+    padding: 5px 10px;
+    border: 1px solid var(--accent);
+    background: transparent;
+    color: var(--accent);
+    font-size: 0.82rem;
+    text-decoration: none;
+    cursor: pointer;
+  }
+  .rs-card-actions { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+  .rs-action-btn {
+    padding: 4px 9px;
+    border: 1px solid var(--line);
+    background: var(--soft);
+    color: var(--text);
+    font-size: 0.8rem;
+    cursor: pointer;
+  }
+  .rs-action-btn[aria-pressed="true"] {
+    border-color: var(--lime);
+    background: var(--lime);
+    color: var(--bg);
+    font-weight: 700;
+  }
+  .rs-note-input, .rs-overall-input {
+    width: 100%;
+    padding: 7px 10px;
+    border: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--text);
+    font: inherit;
+    font-size: 0.88rem;
+  }
+  .rs-overall { display: grid; gap: 6px; font-size: 0.88rem; }
+  .rs-submit-row { display: flex; justify-content: flex-end; }
+  .rs-submit-btn {
+    min-height: 40px;
+    padding: 8px 18px;
+    border: 2px solid var(--line);
+    background: var(--lime);
+    color: var(--bg);
+    font-weight: 800;
+    cursor: pointer;
+  }
+</style>

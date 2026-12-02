@@ -1,0 +1,30 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hatwiki-growth-hitl",
+  "compatibility_date": "2026-09-03",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "WIKI_REPO": "daubas/growth-wiki-hitl",
+    "WIKI_REF": "main",
+    "WIKI_PUBLIC_REF": "main",
+    "WIKI_WRITE_BRANCH": "main",
+    "WIKI_BRANCH_MODE": "off",
+    "WIKI_ROOT": "."
+  },
+  // Replace database_id and bucket_name after creating dedicated Cloudflare resources:
+  // npx wrangler d1 create hatwiki-growth-hitl-state
+  // npx wrangler r2 bucket create hatwiki-growth-hitl-public
+  "d1_databases": [{
+    "binding": "HATWIKI_STATE",
+    "database_name": "hatwiki-growth-hitl-state",
+    "database_id": "REPLACE_WITH_D1_DATABASE_ID",
+    "migrations_dir": "migrations"
+  }],
+  "r2_buckets": [{
+    "binding": "HATWIKI_PUBLIC",
+    "bucket_name": "hatwiki-growth-hitl-public"
+  }]
+}

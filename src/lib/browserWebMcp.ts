@@ -1,4 +1,17 @@
 import { inspectWikiChanges } from './inspectChanges.ts';
+import {
+  EVIDENCE_LEVELS,
+  QUESTION_PROMPT_TYPES,
+  validateReadingRound,
+  type ReadingRenderReceipt,
+  type ReadingResponsesResult,
+  type ReadingRoundPayload,
+} from './readingSurface.ts';
+
+export type ReadingSurfaceBridge = {
+  renderRound(payload: ReadingRoundPayload): Promise<ReadingRenderReceipt> | ReadingRenderReceipt;
+  getResponses(pageId?: string): Promise<ReadingResponsesResult> | ReadingResponsesResult;
+};
 
 type BrowserTool = {
   name: string;
@@ -31,6 +44,7 @@ export async function registerBrowserReadTools(
   modelContext: ModelContext | undefined,
   fetcher: FetchLike,
   session: 'anonymous' | 'authenticated' = 'anonymous',
+  options?: { readingSurface?: ReadingSurfaceBridge },
 ) {
   const controller = new AbortController();
   if (!modelContext?.registerTool) return { supported: false, dispose: () => controller.abort() };
@@ -152,6 +166,69 @@ export async function registerBrowserReadTools(
       annotations: { readOnlyHint: true, untrustedContentHint: true },
       execute: async ({ pageId, content }) => inspectWikiChanges(String(pageId ?? ''), String(content ?? '')),
     });
+
+  if (options?.readingSurface) {
+    const readingSurface = options.readingSurface;
+    tools.push(
+      {
+        name: 'render_reading_ui',
+        description: 'Render declarative A2UI reading and clarification cards on the current Wiki page.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            pageId: { type: 'string' },
+            round: { type: 'integer', minimum: 1 },
+            questionContext: { type: 'string' },
+            summary: { type: 'string' },
+            cards: {
+              type: 'array',
+              minItems: 1,
+              maxItems: 24,
+              items: {
+                type: 'object',
+                properties: {
+                  id: { type: 'string' },
+                  kind: { type: 'string', enum: ['passage', 'question', 'callout', 'conclusion_draft'] },
+                  title: { type: 'string' },
+                  body: { type: 'string' },
+                  sourceRef: { type: 'string' },
+                  evidenceLevel: { type: 'string', enum: [...EVIDENCE_LEVELS] },
+                  promptType: { type: 'string', enum: [...QUESTION_PROMPT_TYPES] },
+                  options: {
+                    type: 'array',
+                    items: {
+                      type: 'object',
+                      properties: { id: { type: 'string' }, label: { type: 'string' } },
+                      required: ['id', 'label'],
+                    },
+                  },
+                  draftMarkdown: { type: 'string' },
+                },
+                required: ['id', 'kind', 'title'],
+              },
+            },
+          },
+          required: ['pageId', 'round', 'cards'],
+          additionalProperties: false,
+        },
+        annotations: { readOnlyHint: false, untrustedContentHint: true },
+        execute: async (input) => readingSurface.renderRound(validateReadingRound(input)),
+      },
+      {
+        name: 'get_reading_responses',
+        description: 'Read the human reader selections, clarification requests, and notes from the A2UI reading surface.',
+        inputSchema: {
+          type: 'object',
+          properties: {
+            pageId: { type: 'string' },
+          },
+          additionalProperties: false,
+        },
+        annotations: { readOnlyHint: true, untrustedContentHint: true },
+        execute: async ({ pageId }) => readingSurface.getResponses(typeof pageId === 'string' ? pageId : undefined),
+      },
+    );
+  }
 
   await Promise.all(tools.map((tool) => modelContext.registerTool(tool, { signal: controller.signal })));
   return { supported: true, dispose: () => controller.abort() };
