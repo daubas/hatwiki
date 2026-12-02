@@ -29,7 +29,7 @@ export const POST: APIRoute = async ({ request }) => {
       const body = await res.json() as { error?: string; revision?: string };
       if (!res.ok) throw new Error(body.error || 'local_write_failed');
       const revision = body.revision || 'local-dev';
-      await publisher.publishPage({ pageId: input.pageId, revision, content: input.content });
+      await publisher.publish({ pageId: input.pageId, revision, baseSha: revision, content: input.content });
       return withEditLinks({
         status: 'committed',
         pageId: input.pageId,
