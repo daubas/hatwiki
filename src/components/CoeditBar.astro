@@ -1,0 +1,139 @@
+---
+import { env } from 'cloudflare:workers';
+import { isBranchWorkspaceEnabled } from '../lib/branchView.ts';
+import { branchNotices, wikiViewHref, type BranchViewName } from '../lib/coeditBar.ts';
+import { resolveDraftsPreference } from '../lib/draftsPreference.ts';
+import { withLocale, type Locale } from '../lib/i18n.ts';
+import { resolveSessionActor } from '../lib/localDevMode.ts';
+import { contributorWikiBranchFor } from '../lib/wikiRepositoryConfig.ts';
+
+type Props = { locale: Locale; pageId?: string; view?: BranchViewName };
+const { locale, pageId, view } = Astro.props as Props;
+const english = locale === 'en';
+const vars = env as Record<string, string | undefined>;
+const drafts = resolveDraftsPreference({
+  url: Astro.url,
+  cookie: Astro.request.headers.get('Cookie'),
+  deploymentDefault: vars.WIKI_SHOW_DRAFTS,
+});
+const draftsHref = (value: '0' | '1') => {
+  const next = new URL(Astro.url);
+  next.searchParams.set('drafts', value);
+  return `${next.pathname}${next.search}`;
+};
+const actor = await resolveSessionActor(Astro.request, env, import.meta.env.DEV);
+const branch = actor && isBranchWorkspaceEnabled(vars, import.meta.env.DEV) ? contributorWikiBranchFor(actor.userId) : null;
+const onBranchPage = Astro.url.pathname === '/branch';
+const current = view ?? (onBranchPage ? 'mine' : 'public');
+const views: Array<{ name: BranchViewName; label: string; href: string }> = [
+  { name: 'public', label: english ? 'Published (main)' : '正式版（main）', href: pageId ? wikiViewHref(pageId, 'public', locale) : withLocale('/wiki', locale) },
+  { name: 'mine', label: english ? 'My branch' : '我的分支', href: pageId ? wikiViewHref(pageId, 'mine', locale) : withLocale('/branch', locale) },
+  { name: 'diff', label: english ? 'Compare diff' : '比對 Diff', href: pageId ? wikiViewHref(pageId, 'diff', locale) : withLocale('/branch#changes', locale) },
+];
+const notices = branchNotices(locale);
+---
+
+<div
+  id="coedit-bar"
+  class="coedit-bar"
+  data-locale={locale}
+  data-drafts={drafts.includeDrafts ? '1' : '0'}
+  data-drafts-source={drafts.source}
+  data-branch={branch ? 'true' : 'false'}
+>
+  <p id="webmcp-status" class="webmcp-status" data-state="pending" role="status">{english ? 'WebMCP: checking…' : 'WebMCP：偵測中…'}</p>
+
+  <div class="segmented" role="group" aria-label={english ? 'Draft visibility' : '草稿顯示範圍'}>
+    <a href={draftsHref('0')} data-drafts-choice="0" aria-current={drafts.includeDrafts ? undefined : 'true'}>{english ? 'Stable only' : '僅正式條目（stable）'}</a>
+    <a href={draftsHref('1')} data-drafts-choice="1" aria-current={drafts.includeDrafts ? 'true' : undefined}>{english ? 'Include drafts' : '含草稿（draft）'}</a>
+  </div>
+
+  {branch && <>
+    <nav class="segmented" aria-label={english ? 'Branch view' : '分支檢視'} title={branch}>
+      {views.map((item) => <a href={item.href} aria-current={item.name === current ? 'true' : undefined}>{item.label}</a>)}
+    </nav>
+    <a class="new-draft" href={withLocale('/new-draft', locale)}>{english ? '+ New draft' : '＋ 新建草稿'}</a>
+    <div id="branch-ahead" class="branch-ahead" hidden>
+      <span id="branch-ahead-count" data-template={english ? '{count} commits ahead of main' : '領先 main {count} 個提交'}></span>
+      <a id="branch-pr-link" target="_blank" rel="noopener noreferrer" hidden>{notices.openPullRequest} ↗</a>
+      <small>{notices.publicWarning}</small>
+    </div>
+  </>}
+</div>
+
+<script>
+  import { branchBarState } from '../lib/coeditBar.ts';
+  import { DRAFTS_STORAGE_KEY, draftsCookie, readDraftsCookie, reconcileDraftsPreference, type DraftsSource } from '../lib/draftsPreference.ts';
+
+  const bar = document.querySelector<HTMLElement>('#coedit-bar');
+  const secure = location.protocol === 'https:';
+  const readStored = () => {
+    try { return localStorage.getItem(DRAFTS_STORAGE_KEY); } catch { return null; }
+  };
+  const writeStored = (value: boolean) => {
+    try { localStorage.setItem(DRAFTS_STORAGE_KEY, value ? '1' : '0'); } catch { /* 儲存空間被停用時只靠 Cookie。 */ }
+  };
+
+  if (bar) {
+    const action = reconcileDraftsPreference({
+      includeDrafts: bar.dataset.drafts === '1',
+      source: (bar.dataset.draftsSource || 'default') as DraftsSource,
+    }, readStored());
+    if (action.writeStorage !== undefined) writeStored(action.writeStorage);
+    if (action.writeCookie !== undefined) {
+      document.cookie = draftsCookie(action.writeCookie, secure);
+      // Cookie 真的寫得進去才重新載入，避免停用 Cookie 的瀏覽器無限重整。
+      if (action.reload && readDraftsCookie(document.cookie) === action.writeCookie) location.reload();
+    }
+
+    bar.querySelectorAll<HTMLAnchorElement>('[data-drafts-choice]').forEach((link) => {
+      link.addEventListener('click', (event) => {
+        const includeDrafts = link.dataset.draftsChoice === '1';
+        writeStored(includeDrafts);
+        document.cookie = draftsCookie(includeDrafts, secure);
+        // Cookie 寫不進去時沿用連結本身的 `?drafts=` 覆寫。
+        if (readDraftsCookie(document.cookie) !== includeDrafts) return;
+        event.preventDefault();
+        const next = new URL(location.href);
+        next.searchParams.delete('drafts');
+        if (next.href === location.href) location.reload();
+        else location.assign(next.href);
+      });
+    });
+
+    if (bar.dataset.branch === 'true') {
+      fetch('/api/branch/diff')
+        .then(async (response) => response.ok ? branchBarState(await response.json()) : null)
+        .then((state) => {
+          if (!state || state.aheadBy <= 0) return;
+          const container = bar.querySelector<HTMLElement>('#branch-ahead');
+          const count = bar.querySelector<HTMLElement>('#branch-ahead-count');
+          const link = bar.querySelector<HTMLAnchorElement>('#branch-pr-link');
+          if (count) count.textContent = (count.dataset.template || '{count}').replace('{count}', String(state.aheadBy));
+          if (link && state.pullRequestUrl) {
+            link.href = state.pullRequestUrl;
+            link.hidden = false;
+          }
+          if (container) container.hidden = false;
+        })
+        .catch(() => {});
+    }
+  }
+</script>
+
+<style>
+  .coedit-bar { display:flex; flex-wrap:wrap; align-items:center; gap:10px 18px; padding:8px clamp(16px,3vw,40px); border-bottom:1px solid var(--line); background:var(--panel); font-size:.78rem; }
+  .webmcp-status { display:flex; align-items:center; gap:7px; margin:0; color:var(--muted); }
+  .webmcp-status::before { content:""; flex:none; width:9px; height:9px; border-radius:50%; background:var(--line); }
+  .webmcp-status[data-state="ready"]::before { background:var(--lime); }
+  .webmcp-status[data-state="unsupported"]::before, .webmcp-status[data-state="failed"]::before { background:#eed08d; }
+  .segmented { display:flex; flex-wrap:wrap; border:1px solid var(--line); }
+  .segmented a { padding:5px 10px; color:var(--muted); font-weight:700; text-decoration:none; }
+  .segmented a + a { border-left:1px solid var(--line); }
+  .segmented a[aria-current="true"] { background:var(--lime); color:var(--bg); }
+  .new-draft { color:var(--accent); font-weight:800; text-decoration:none; }
+  .branch-ahead { display:flex; flex-wrap:wrap; align-items:center; gap:6px 12px; }
+  .branch-ahead[hidden], .branch-ahead a[hidden] { display:none; }
+  .branch-ahead a { color:var(--accent); font-weight:800; }
+  .branch-ahead small { color:#eed08d; }
+</style>

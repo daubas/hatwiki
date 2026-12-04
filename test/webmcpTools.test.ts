@@ -62,6 +62,20 @@ test('read tool handlers delegate and return structured content', async () => {
   assert.deepEqual(calls, ['search:agents', 'read:topics/agents']);
 });
 
+test('search_wiki defaults includeDrafts to false', async () => {
+  const seen: boolean[] = [];
+  const search = createWebMcpTools({
+    searchWiki: async (_query, options) => { seen.push(options.includeDrafts); return []; },
+    readPage: async () => null,
+  }).find(tool => tool.name === 'search_wiki');
+  assert.ok(search);
+
+  await search.execute({ query: 'a' });
+  await search.execute({ query: 'a', includeDrafts: true });
+
+  assert.deepEqual(seen, [false, true]);
+});
+
 test('read_page reports a missing page as a structured error', async () => {
   const tools = createWebMcpTools({
     searchWiki: async () => [],

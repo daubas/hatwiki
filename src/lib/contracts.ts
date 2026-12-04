@@ -4,7 +4,7 @@ export type PublicPage = {
   description?: string;
   markdown: string;
   resource?: string;
-  citations?: Array<{ id: string; resource: string; title?: string }>;
+  citations?: Array<{ id: string; resource: string; title?: string; access?: string; summary?: string }>;
   pendingCandidates?: number;
   status?: string;
   staleAfter?: string;

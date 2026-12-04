@@ -1,0 +1,77 @@
+---
+import WikiStatus from './WikiStatus.astro';
+import type { EvidenceCard } from '../lib/evidence.ts';
+import type { Locale } from '../lib/i18n.ts';
+import { renderWiki } from '../lib/renderWiki.ts';
+
+type Props = { card: EvidenceCard; pageId: string; editHref: string; locale?: Locale; versionLabel: string };
+const { card, pageId, editHref, locale = 'zh-Hant', versionLabel } = Astro.props as Props;
+const labels = locale === 'en'
+  ? {
+    version: 'Version', status: 'Status', staleAfter: 'stale_after', none: 'Not set', expired: 'expired',
+    publicDrawer: 'Public drawer (open and verify)', publicEmpty: 'No publicly verifiable source listed.',
+    privateDrawer: 'Private drawer (read-only summary)', privateBadge: 'Not accessible',
+    privateNote: 'Outside readers cannot open or change these references.',
+    gaps: 'What the evidence does not show yet (Open Gaps)', gapsEmpty: 'This page has no Open Gaps section yet.',
+    contribute: 'Add your own test results on your branch →',
+  }
+  : {
+    version: '檢視版本', status: 'status', staleAfter: 'staleAfter', none: '未標示', expired: '已過期',
+    publicDrawer: '公開抽屜（可點開查證）', publicEmpty: '沒有列出可公開查證的來源。',
+    privateDrawer: '私人抽屜（僅受控摘要）', privateBadge: '不可取用',
+    privateNote: '外部讀者只能看摘要，無法開啟原檔或修改。',
+    gaps: '目前證據還沒證明什麼（Open Gaps）', gapsEmpty: '這一頁還沒有 Open Gaps 區塊。',
+    contribute: '開分支補上你的實測 →',
+  };
+const gapsHtml = card.openGaps ? await renderWiki(card.openGaps, pageId) : '';
+---
+
+<div class="evidence">
+  <section>
+    <WikiStatus status={card.status} staleAfter={card.staleAfter} {locale} compact />
+    <dl>
+      <dt>{labels.version}</dt><dd>{versionLabel}</dd>
+      <dt>{labels.status}</dt><dd><code>{card.status ?? labels.none}</code></dd>
+      <dt>{labels.staleAfter}</dt><dd><code>{card.staleAfter ?? labels.none}</code>{card.stale && ` · ${labels.expired}`}</dd>
+    </dl>
+  </section>
+
+  <section data-drawer="public">
+    <h3>{labels.publicDrawer}</h3>
+    {card.publicSources.length === 0 ? <p>{labels.publicEmpty}</p> : <ul>
+      {card.publicSources.map((source) => source.drawer === 'public' && <li>
+        <a href={source.href} target={source.external ? '_blank' : undefined} rel={source.external ? 'noopener noreferrer' : undefined}>{source.title}{source.external && ' ↗'}</a>
+        {source.summary && <p>{source.summary}</p>}
+      </li>)}
+    </ul>}
+  </section>
+
+  {card.privateSources.length > 0 && <section data-drawer="private">
+    <h3>{labels.privateDrawer}</h3>
+    <p>{labels.privateNote}</p>
+    <ul>
+      {card.privateSources.map((source) => <li>
+        <span>{source.title}</span> <span class="private-badge">{labels.privateBadge}</span>
+        {source.summary && <p>{source.summary}</p>}
+      </li>)}
+    </ul>
+  </section>}
+
+  <section class="gaps">
+    <h3>{labels.gaps}</h3>
+    {gapsHtml ? <div set:html={gapsHtml} /> : <p>{labels.gapsEmpty}</p>}
+    <a href={editHref}>{labels.contribute}</a>
+  </section>
+</div>
+
+<style>
+  .evidence { display:grid; gap:22px; min-width:0; overflow-wrap:anywhere; line-height:1.65; }
+  h3 { margin:0 0 8px; padding-bottom:6px; border-bottom:1px solid var(--soft); color:var(--text); font-size:.85rem; }
+  p { margin:4px 0; font-size:.8rem; }
+  ul { display:grid; gap:10px; margin:0; padding-left:18px; }
+  a { color:var(--accent); }
+  dl { display:grid; grid-template-columns:auto minmax(0,1fr); gap:4px 12px; margin:10px 0 0; font-size:.78rem; }
+  dd { margin:0; color:var(--text); }
+  .private-badge { display:inline-block; padding:1px 5px; border:1px solid #a89050; color:#eed08d; font-size:.7rem; }
+  .gaps { font-size:.84rem; }
+</style>

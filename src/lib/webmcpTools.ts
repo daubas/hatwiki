@@ -1,7 +1,7 @@
 export type WebMcpSession = 'anonymous' | 'authenticated';
 
 export type WebMcpHandlers = {
-  searchWiki: (query: string) => unknown;
+  searchWiki: (query: string, options: { includeDrafts: boolean }) => unknown;
   readPage: (pageId: string) => unknown;
 };
 
@@ -19,7 +19,7 @@ export type WebMcpTool = {
   };
   inputSchema: {
     type: 'object';
-    properties: Record<string, { type: 'string' }>;
+    properties: Record<string, { type: 'string' | 'boolean' }>;
     required: string[];
     additionalProperties: false;
   };
@@ -65,11 +65,11 @@ export function createWebMcpTools(
     },
     {
       name: 'search_wiki',
-      description: 'Search the public HatWiki pages by query. Draft (unreviewed) pages are excluded; read them directly by page ID.',
+      description: 'Search the public HatWiki pages by query. Only status: stable pages are returned unless includeDrafts is true; drafts are unreviewed.',
       annotations,
       inputSchema: {
         type: 'object',
-        properties: { query: { type: 'string' } },
+        properties: { query: { type: 'string' }, includeDrafts: { type: 'boolean' } },
         required: ['query'],
         additionalProperties: false,
       },
@@ -78,7 +78,8 @@ export function createWebMcpTools(
         if (typeof query !== 'string') {
           return { isError: true, structuredContent: { error: 'invalid_input', field: 'query' } };
         }
-        return { structuredContent: await _handlers.searchWiki(query) };
+        const includeDrafts = inputField(input, 'includeDrafts') === true;
+        return { structuredContent: await _handlers.searchWiki(query, { includeDrafts }) };
       },
     },
   ];

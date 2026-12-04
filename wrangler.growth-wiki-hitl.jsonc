@@ -12,7 +12,7 @@
     "WIKI_PUBLIC_REF": "main",
     "WIKI_BRANCH_MODE": "contributor",
     "WIKI_ROOT": ".",
-    "WIKI_SHOW_DRAFTS": "1"
+    "WIKI_SHOW_DRAFTS": "0"
   },
   "d1_databases": [{
     "binding": "HATWIKI_STATE",

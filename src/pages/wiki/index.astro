@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getCollection } from 'astro:content';
 import Layout from '../../components/Layout.astro';
 import WikiStatus from '../../components/WikiStatus.astro';
+import { resolveDraftsPreference } from '../../lib/draftsPreference.ts';
 import { getLocale, t, withLocale } from '../../lib/i18n.ts';
 import { getSiteSnapshot } from '../../lib/siteWiki.ts';
 import { mergeWikiIndexPages, type WikiIndexItem } from '../../lib/wikiIndex.ts';
@@ -15,15 +16,13 @@ const metadata: WikiIndexItem[] = (await getCollection('wiki'))
     ...(entry.data.description ? { description: entry.data.description } : {}),
     ...(entry.data.tags?.length ? { tags: entry.data.tags } : {}),
   }));
-const defaultShowDrafts = (env as Record<string, string | undefined>).WIKI_SHOW_DRAFTS === '1';
-const draftsParam = Astro.url.searchParams.get('drafts');
-const showDrafts = draftsParam === '1' ? true : draftsParam === '0' ? false : defaultShowDrafts;
-const draftsHref = (() => {
-  const next = new URL(Astro.url);
-  if (showDrafts) next.searchParams.delete('drafts');
-  else next.searchParams.set('drafts', '1');
-  return `${next.pathname}${next.search}`;
-})();
+const { includeDrafts: showDrafts } = resolveDraftsPreference({
+  url: Astro.url,
+  cookie: Astro.request.headers.get('Cookie'),
+  deploymentDefault: (env as Record<string, string | undefined>).WIKI_SHOW_DRAFTS,
+});
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Vary', 'Cookie');
 const pages = mergeWikiIndexPages((await getSiteSnapshot()).pages, metadata, { includeDrafts: showDrafts })
   .sort((a, b) => a.title.localeCompare(b.title, locale));
 const pageJson = JSON.stringify(pages).replaceAll('<', '\\u003c');
@@ -59,7 +58,6 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
         <button id="wiki-search-clear" class="clear-search" type="button" hidden>{t(locale, 'wikiSearchClear')}</button>
       </div>
       <p id="wiki-search-hint" class="search-hint">{t(locale, 'wikiSearchHint')}</p>
-      <a class="drafts-toggle" href={draftsHref}>{showDrafts ? t(locale, 'hideDrafts') : t(locale, 'showDrafts')}</a>
     </form>
 
     <p id="wiki-results-status" class="results-status" role="status" aria-live="polite"></p>
@@ -140,7 +138,6 @@ const pageHref = (id: string) => `/wiki/${id.split('/').map(encodeURIComponent).
   .search-field input::placeholder { color:var(--muted); opacity:1; }
   .clear-search { flex:0 0 auto; min-height:48px; padding:10px 14px; border:1px solid var(--line); border-radius:0; background:var(--bg); color:var(--text); font:inherit; cursor:pointer; }
   .clear-search:hover, .clear-search:focus-visible { border-color:var(--accent); background:var(--accent); color:var(--bg); }
-  .drafts-toggle { width:max-content; color:var(--accent); font-size:.8rem; font-weight:800; }
   .search-hint { margin:0; color:var(--muted); font-size:.8rem; line-height:1.5; }
   .results-status { margin:30px 0 10px; color:var(--muted); font-size:.8rem; font-weight:800; letter-spacing:.04em; }
   .wiki-results { display:grid; min-width:0; margin:0; padding:0; list-style:none; }

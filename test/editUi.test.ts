@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { editDiff, editRequestForInput, editResultMessage, type EditUiLabels } from '../src/lib/editUi.ts';
+import { branchEditErrorLabels, editDiff, editRequestForInput, editResultMessage, needsLatestBase, type EditUiLabels } from '../src/lib/editUi.ts';
+import { NEW_PAGE_BASE_SHA, newDraftPageId, newDraftProblem, newDraftTemplate } from '../src/lib/newDraft.ts';
 
 const labels: EditUiLabels = {
   completed: '已完成',
@@ -43,6 +44,29 @@ test('keeps retry errors distinct from the unknown-error fallback', () => {
   for (const error of ['request_conflict', 'request_in_progress', 'recovery_head_advanced']) {
     assert.notEqual(editResultMessage({ ok: false, error }, labels), fallback);
   }
+});
+
+test('a new draft starts as status: draft in a whitelisted directory with baseSha "new"', () => {
+  assert.equal(NEW_PAGE_BASE_SHA, 'new');
+  assert.equal(newDraftPageId('questions', ' retention-test.md '), 'questions/retention-test');
+  const content = newDraftTemplate('cases', 'A "quoted" title');
+  assert.match(content, /^---\ntype: Case\ntitle: "A \\"quoted\\" title"\nstatus: draft\n---/);
+  assert.match(content, /Open Gaps/);
+  assert.equal(newDraftProblem('cases/first-case', content), null);
+  assert.equal(newDraftProblem('concepts/first-case', content), 'invalid_path');
+  assert.equal(newDraftProblem('cases/中文', content), 'invalid_path');
+  assert.equal(newDraftProblem('cases/first-case', content.replace('status: draft', 'status: stable')), 'status_must_be_draft');
+  assert.equal(newDraftProblem('cases/first-case', '# no frontmatter'), 'non_public_page');
+});
+
+test('branch write failures have their own copy and conflicts ask for the latest base', () => {
+  for (const locale of ['zh-Hant', 'en'] as const) {
+    const errors = branchEditErrorLabels(locale);
+    for (const code of ['edit_conflict', 'recovery_head_advanced', 'github_rate_limited', 'page_exists', 'new_page_forbidden']) assert.ok(errors[code]);
+  }
+  assert.equal(needsLatestBase('edit_conflict'), true);
+  assert.equal(needsLatestBase('recovery_head_advanced'), true);
+  assert.equal(needsLatestBase('github_rate_limited'), false);
 });
 
 test('shows only the changed line span in a minimal markdown diff', () => {

@@ -10,7 +10,7 @@ export type ParsedMarkdown = {
   hasFrontmatter: boolean;
 };
 
-export type WikiCitation = { id: string; resource: string; title?: string; access?: string };
+export type WikiCitation = { id: string; resource: string; title?: string; access?: string; summary?: string };
 
 export type WikiPageMetadata = {
   type?: string;
@@ -116,6 +116,7 @@ export function wikiPageMetadata(data: Record<string, FrontmatterValue>): WikiPa
         resource,
         ...(source.title?.trim() ? { title: source.title.trim() } : {}),
         ...(source.access?.trim() ? { access: source.access.trim() } : {}),
+        ...(source.summary?.trim() ? { summary: source.summary.trim() } : {}),
       }];
     })
     : [];

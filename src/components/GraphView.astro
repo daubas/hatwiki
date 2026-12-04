@@ -63,7 +63,7 @@ const legendGroups = Object.keys(groupLabels).filter((k) => presentGroups.has(k)
 
 <script>
   import * as d3 from 'd3';
-  import { focusedGraphNodeIds, graphKeyboardAction, matchingGraphNodeIds, observeResize } from '../lib/graphInteraction.ts';
+  import { focusedGraphNodeIds, graphKeyboardAction, matchingGraphNodeIds, nextGraphSize, observeElementResize, observeResize } from '../lib/graphInteraction.ts';
 
   const element = document.querySelector<SVGSVGElement>('#wiki-graph');
   const dataElement = document.querySelector<HTMLScriptElement>('#wiki-graph-data');
@@ -346,8 +346,8 @@ const legendGroups = Object.keys(groupLabels).filter((k) => presentGroups.has(k)
       clearInteraction(true);
     });
     const resize = () => {
-      const next = size();
-      if (next.width === width && next.height === height) return;
+      const next = nextGraphSize(element, { width, height });
+      if (!next) return;
       width = next.width;
       height = next.height;
       svg.attr('viewBox', [0, 0, width, height]);
@@ -364,8 +364,12 @@ const legendGroups = Object.keys(groupLabels).filter((k) => presentGroups.has(k)
       fitGraphView();
     };
     const stopResize = observeResize(window, resize);
+    const stopElementResize = observeElementResize(element, resize);
+    window.addEventListener('hatwiki:graph-visible', resize);
     window.addEventListener('pagehide', () => {
       stopResize();
+      stopElementResize();
+      window.removeEventListener('hatwiki:graph-visible', resize);
       if (isLocal) element.removeEventListener('keydown', handleGraphKeydown);
       simulation.stop();
     }, { once: true });

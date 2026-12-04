@@ -1,4 +1,4 @@
-import type { PublicProjection } from './contracts.ts';
+import type { PublicPage, PublicProjection } from './contracts.ts';
 
 export type CollectionEntry = {
   id: string;
@@ -47,7 +47,7 @@ export function isPublicMarkdown(pageId: string, content: string): boolean {
   return Boolean(field('type') && field('title')) && isPublicEntry(pageId, field('visibility'));
 }
 
-function publicCitations(sources: unknown): Array<{ id: string; resource: string; title?: string }> | undefined {
+function publicCitations(sources: unknown): PublicPage['citations'] {
   if (!Array.isArray(sources)) return undefined;
 
   const citations = sources.flatMap((source) => {
@@ -57,8 +57,11 @@ function publicCitations(sources: unknown): Array<{ id: string; resource: string
     const resource = typeof record.resource === 'string' ? record.resource.trim() : '';
     if (!id || !resource) return [];
 
-    const citation: { id: string; resource: string; title?: string } = { id, resource };
-    if (typeof record.title === 'string' && record.title.trim()) citation.title = record.title.trim();
+    const citation: NonNullable<PublicPage['citations']>[number] = { id, resource };
+    for (const field of ['title', 'access', 'summary'] as const) {
+      const value = record[field];
+      if (typeof value === 'string' && value.trim()) citation[field] = value.trim();
+    }
     return [citation];
   });
 

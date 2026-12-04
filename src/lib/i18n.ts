@@ -107,8 +107,6 @@ export interface UiMessages {
   draftWarning: string;
   staleWarning: string;
   draftBadge: string;
-  showDrafts: string;
-  hideDrafts: string;
   authAppNotConfigured: string;
   authInvalidLogin: string;
   authLoginFailed: string;
@@ -199,7 +197,7 @@ export const ui: Record<Locale, UiMessages> = {
     unableToSubmit: '無法送出',
     editStatusCommitted: '已提交',
     editStatusPendingLive: '已提交候選分支，等待納入公開版本',
-    editStatusConflict: '發生衝突，已保留候選版本',
+    editStatusConflict: '發生衝突，稿件仍保留在本頁',
     editStatusApproval: '已送出，等待審核',
     editStatusUnknown: '已收到回應',
     editErrorAuthentication: '需要先登入',
@@ -219,8 +217,6 @@ export const ui: Record<Locale, UiMessages> = {
     draftWarning: '草稿：未經覆核，不可當作正式做法。',
     staleWarning: '此頁已過期（stale_after：{date}），內容可能已不適用，請先確認。',
     draftBadge: '草稿',
-    showDrafts: '顯示草稿',
-    hideDrafts: '隱藏草稿',
     authAppNotConfigured: 'GitHub App 尚未設定完成',
     authInvalidLogin: '登入請求無效',
     authLoginFailed: 'GitHub 登入失敗',
@@ -309,7 +305,7 @@ export const ui: Record<Locale, UiMessages> = {
     unableToSubmit: 'Unable to submit',
     editStatusCommitted: 'Committed',
     editStatusPendingLive: 'Saved to a contributor branch; awaiting the public version',
-    editStatusConflict: 'Conflict saved as a candidate version',
+    editStatusConflict: 'Conflict; your text is still on this page',
     editStatusApproval: 'Submitted for review',
     editStatusUnknown: 'Response received',
     editErrorAuthentication: 'Sign-in required',
@@ -329,8 +325,6 @@ export const ui: Record<Locale, UiMessages> = {
     draftWarning: 'Draft: not reviewed. Do not treat as an official practice.',
     staleWarning: 'This page is stale (stale_after: {date}). Its content may no longer apply; verify before relying on it.',
     draftBadge: 'Draft',
-    showDrafts: 'Show drafts',
-    hideDrafts: 'Hide drafts',
     authAppNotConfigured: 'The GitHub App is not configured',
     authInvalidLogin: 'Invalid login request',
     authLoginFailed: 'GitHub login failed',

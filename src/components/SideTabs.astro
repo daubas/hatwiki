@@ -1,0 +1,52 @@
+---
+import type { Locale } from '../lib/i18n.ts';
+
+const { locale = 'zh-Hant' } = Astro.props as { locale?: Locale };
+const labels = locale === 'en'
+  ? { tabs: 'Page side panel', graph: 'Connections', evidence: 'Evidence & gaps' }
+  : { tabs: '條目側欄', graph: '關聯圖', evidence: '證據與缺口' };
+---
+
+<div class="side-tabs">
+  <div class="side-tabs__list" role="tablist" aria-label={labels.tabs}>
+    <button type="button" role="tab" id="side-tab-graph" aria-controls="side-panel-graph" aria-selected="true">{labels.graph}</button>
+    <button type="button" role="tab" id="side-tab-evidence" aria-controls="side-panel-evidence" aria-selected="false" tabindex="-1">{labels.evidence}</button>
+  </div>
+  <div class="side-tabs__panel" role="tabpanel" id="side-panel-graph" aria-labelledby="side-tab-graph"><slot name="graph" /></div>
+  <div class="side-tabs__panel" role="tabpanel" id="side-panel-evidence" aria-labelledby="side-tab-evidence" hidden><slot name="evidence" /></div>
+</div>
+
+<script>
+  const tabs = Array.from(document.querySelectorAll<HTMLButtonElement>('.side-tabs [role="tab"]'));
+  const select = (selected: HTMLButtonElement) => {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute('aria-selected', String(active));
+      tab.tabIndex = active ? 0 : -1;
+      const panel = document.getElementById(tab.getAttribute('aria-controls') || '');
+      if (panel) panel.hidden = !active;
+    }
+    // F12：圖譜從隱藏切回顯示時要重新量測尺寸。
+    if (selected.id === 'side-tab-graph') window.dispatchEvent(new Event('hatwiki:graph-visible'));
+  };
+  tabs.forEach((tab, index) => {
+    tab.addEventListener('click', () => select(tab));
+    tab.addEventListener('keydown', (event) => {
+      const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+      if (!step) return;
+      event.preventDefault();
+      const next = tabs[(index + step + tabs.length) % tabs.length];
+      select(next);
+      next.focus();
+    });
+  });
+</script>
+
+<style>
+  .side-tabs { display:grid; gap:16px; min-width:0; }
+  .side-tabs__list { display:flex; border-bottom:1px solid var(--line); }
+  .side-tabs__list button { flex:1; padding:9px 8px; border:0; border-bottom:2px solid transparent; background:transparent; color:var(--muted); font:inherit; font-size:.82rem; font-weight:700; cursor:pointer; }
+  .side-tabs__list button[aria-selected="true"] { border-bottom-color:var(--lime); color:var(--lime); }
+  .side-tabs__panel { display:grid; gap:28px; min-width:0; }
+  .side-tabs__panel[hidden] { display:none; }
+</style>

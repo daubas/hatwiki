@@ -3,6 +3,7 @@ import { env } from 'cloudflare:workers';
 import { getCollection } from 'astro:content';
 import GraphView from '../components/GraphView.astro';
 import Layout from '../components/Layout.astro';
+import { resolveDraftsPreference } from '../lib/draftsPreference.ts';
 import { groupWikiIndexByType } from '../lib/homeCatalog.ts';
 import { getLocale, t, withLocale } from '../lib/i18n.ts';
 import { getSiteSnapshot } from '../lib/siteWiki.ts';
@@ -12,9 +13,13 @@ import { parseWikiLog } from '../lib/wikiLog.ts';
 import { mergeWikiIndexPages, type WikiIndexItem } from '../lib/wikiIndex.ts';
 
 const locale = getLocale(Astro.url);
-const defaultShowDrafts = (env as Record<string, string | undefined>).WIKI_SHOW_DRAFTS === '1';
-const draftsParam = Astro.url.searchParams.get('drafts');
-const showDrafts = draftsParam === '1' ? true : draftsParam === '0' ? false : defaultShowDrafts;
+const { includeDrafts: showDrafts } = resolveDraftsPreference({
+  url: Astro.url,
+  cookie: Astro.request.headers.get('Cookie'),
+  deploymentDefault: (env as Record<string, string | undefined>).WIKI_SHOW_DRAFTS,
+});
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Vary', 'Cookie');
 const snapshot = await getSiteSnapshot();
 const graph = buildWikiGraph(snapshot, { includeSources: false, includeDrafts: showDrafts });
 const metadata: WikiIndexItem[] = (await getCollection('wiki')).map((entry) => ({
