@@ -1,3 +1,26 @@
+import { throwIfGitHubRateLimited } from './httpErrors.ts';
+
+export type InstallationToken = { token: string; expiresAt: string };
+
+type CachedInstallationToken = InstallationToken & { expiresAtMs: number };
+
+/**
+ * F6：installation token 在 isolate 內跨請求重用。key = appId + installationId + repositoryId，
+ * 距離過期不到 5 分鐘就重新簽發；同一時間的並行請求共用同一次簽發。
+ */
+export type InstallationTokenCache = {
+  tokens: Map<string, CachedInstallationToken>;
+  pending: Map<string, Promise<CachedInstallationToken>>;
+};
+
+export const INSTALLATION_TOKEN_REFRESH_MARGIN_MS = 5 * 60 * 1000;
+
+export function createInstallationTokenCache(): InstallationTokenCache {
+  return { tokens: new Map(), pending: new Map() };
+}
+
+const sharedInstallationTokenCache = createInstallationTokenCache();
+
 export type GitHubAppAuthOptions = {
   appId: string;
   clientId: string;
@@ -6,6 +29,8 @@ export type GitHubAppAuthOptions = {
   redirectUri: string;
   fetcher?: (url: string, init: RequestInit) => Promise<Response>;
   now?: () => number;
+  /** 預設使用模組層級（isolate 共用）的快取；測試可注入獨立快取。 */
+  tokenCache?: InstallationTokenCache;
 };
 
 function bytesToBase64Url(bytes: Uint8Array): string {
@@ -93,13 +118,14 @@ function validState(state: unknown): state is string {
   return typeof state === 'string' && state.trim().length > 0 && state === state.trim() && !/[\u0000-\u001f\u007f]/.test(state);
 }
 
-async function githubJson(fetcher: NonNullable<GitHubAppAuthOptions['fetcher']>, url: string, init: RequestInit): Promise<unknown> {
+async function githubJson(fetcher: NonNullable<GitHubAppAuthOptions['fetcher']>, url: string, init: RequestInit, nowMs = Date.now()): Promise<unknown> {
   let response: Response;
   try {
     response = await fetcher(url, init);
   } catch {
     throw new Error('github_auth_failed');
   }
+  throwIfGitHubRateLimited(response.status, response.headers, nowMs);
   if (!response.ok) throw new Error('github_auth_failed');
   try {
     return await response.json();
@@ -131,6 +157,7 @@ function positiveInteger(value: unknown): value is number {
 export function createGitHubAppAuth(options: GitHubAppAuthOptions) {
   const redirect = configuredRedirect(options.redirectUri);
   const fetcher = options.fetcher ?? fetch;
+  const tokenCache = options.tokenCache ?? sharedInstallationTokenCache;
 
   const createAppJwt = async (): Promise<string> => {
     const now = Math.floor((options.now?.() ?? Date.now()) / 1000);
@@ -215,37 +242,59 @@ export function createGitHubAppAuth(options: GitHubAppAuthOptions) {
       return { accessToken, user };
     },
 
-    async createInstallationToken(installationId: number, repositoryId: number) {
+    async createInstallationToken(installationId: number, repositoryId: number): Promise<InstallationToken> {
       if (!positiveInteger(installationId) || !positiveInteger(repositoryId)) {
         throw new Error('invalid_installation');
       }
-      const payload = await githubJson(
-        fetcher,
-        `https://api.github.com/app/installations/${installationId}/access_tokens`,
-        {
-          method: 'POST',
-          headers: {
-            Accept: 'application/vnd.github+json',
-            Authorization: `Bearer ${await createAppJwt()}`,
-            'Content-Type': 'application/json',
-            'User-Agent': 'HatWiki-WebMCP',
-            'X-GitHub-Api-Version': '2022-11-28',
-          },
-          body: JSON.stringify({ repository_ids: [repositoryId], permissions: { contents: 'write' } }),
-          redirect: 'manual',
-        },
-      );
-      if (
-        !payload || typeof payload !== 'object' ||
-        typeof (payload as { token?: unknown }).token !== 'string' ||
-        !(payload as { token: string }).token.trim() ||
-        typeof (payload as { expires_at?: unknown }).expires_at !== 'string' ||
-        !(payload as { expires_at: string }).expires_at.trim()
-      ) {
-        throw new Error('github_auth_failed');
+      const key = `${options.appId}\u0000${installationId}\u0000${repositoryId}`;
+      const nowMs = () => options.now?.() ?? Date.now();
+      const cached = tokenCache.tokens.get(key);
+      if (cached && cached.expiresAtMs - nowMs() > INSTALLATION_TOKEN_REFRESH_MARGIN_MS) {
+        return { token: cached.token, expiresAt: cached.expiresAt };
       }
-      const token = payload as { token: string; expires_at: string };
-      return { token: token.token, expiresAt: token.expires_at };
+      if (cached) tokenCache.tokens.delete(key);
+
+      let pending = tokenCache.pending.get(key);
+      if (!pending) {
+        pending = issueInstallationToken(installationId, repositoryId).finally(() => tokenCache.pending.delete(key));
+        tokenCache.pending.set(key, pending);
+      }
+      const issued = await pending;
+      if (issued.expiresAtMs - nowMs() > INSTALLATION_TOKEN_REFRESH_MARGIN_MS) tokenCache.tokens.set(key, issued);
+      return { token: issued.token, expiresAt: issued.expiresAt };
     },
   };
+
+  async function issueInstallationToken(installationId: number, repositoryId: number): Promise<CachedInstallationToken> {
+    const payload = await githubJson(
+      fetcher,
+      `https://api.github.com/app/installations/${installationId}/access_tokens`,
+      {
+        method: 'POST',
+        headers: {
+          Accept: 'application/vnd.github+json',
+          Authorization: `Bearer ${await createAppJwt()}`,
+          'Content-Type': 'application/json',
+          'User-Agent': 'HatWiki-WebMCP',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        body: JSON.stringify({ repository_ids: [repositoryId], permissions: { contents: 'write' } }),
+        redirect: 'manual',
+      },
+      options.now?.() ?? Date.now(),
+    );
+    if (
+      !payload || typeof payload !== 'object' ||
+      typeof (payload as { token?: unknown }).token !== 'string' ||
+      !(payload as { token: string }).token.trim() ||
+      typeof (payload as { expires_at?: unknown }).expires_at !== 'string' ||
+      !(payload as { expires_at: string }).expires_at.trim()
+    ) {
+      throw new Error('github_auth_failed');
+    }
+    const token = payload as { token: string; expires_at: string };
+    // 無法解析的過期時間視為已過期：照常回傳，但不放進快取。
+    const expiresAtMs = Date.parse(token.expires_at);
+    return { token: token.token, expiresAt: token.expires_at, expiresAtMs: Number.isFinite(expiresAtMs) ? expiresAtMs : 0 };
+  }
 }

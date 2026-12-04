@@ -10,8 +10,7 @@
     "WIKI_REPO": "daubas/growth-wiki-hitl",
     "WIKI_REF": "main",
     "WIKI_PUBLIC_REF": "main",
-    "WIKI_WRITE_BRANCH": "main",
-    "WIKI_BRANCH_MODE": "off",
+    "WIKI_BRANCH_MODE": "contributor",
     "WIKI_ROOT": ".",
     "WIKI_SHOW_DRAFTS": "1"
   },

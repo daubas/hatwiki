@@ -1,11 +1,11 @@
 import { defineConfig } from 'astro/config';
 import cloudflare from '@astrojs/cloudflare';
-import { createHash } from 'node:crypto';
-import { existsSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
-import path from 'node:path';
+import { existsSync, realpathSync } from 'node:fs';
 
-import { isPublicMarkdown } from './src/lib/collectionProjection.ts';
-import { isCanonicalPageId } from './src/lib/editPageService.ts';
+import { StalePageError } from './src/lib/editContracts.ts';
+import { LOCAL_WIKI_GIT_PATH } from './src/lib/localGitClient.ts';
+import { createLocalGitRepository } from './src/lib/localGitRepository.ts';
+import { LOCAL_DEV_PUBLIC_REF } from './src/lib/localDevMode.ts';
 
 // wiki/ 常是指向別處的符號連結；dev server 要允許讀它的實際位置，首頁才能讀 log.md。
 const wikiRealPath = existsSync('./wiki') ? realpathSync('./wiki') : undefined;
@@ -14,84 +14,69 @@ const externalWikiRealPath = process.env.HATWIKI_WIKI_DIR && existsSync(process.
   : undefined;
 const fsAllow = ['.', wikiRealPath, externalWikiRealPath].filter(Boolean);
 
-const sha256Hex = (text) => createHash('sha256').update(text, 'utf8').digest('hex');
+// 只開放 BranchRepository 需要的操作；寫入操作在 localGitRepository 內再鎖定只准 contrib/u-<n>/wiki。
+const LOCAL_GIT_OPERATIONS = new Set(['resolveRef', 'readPage', 'findRequestRevision', 'commitPage', 'saveCandidate', 'ensureBranch', 'compare']);
+const LOCAL_GIT_ERRORS = new Set([
+  'invalid_input', 'ref_forbidden', 'write_ref_forbidden', 'branch_not_found', 'base_ref_not_found',
+  'branch_creation_conflict', 'candidates_disabled', 'local_branch_checked_out', 'local_git_unavailable',
+]);
 
-function resolveWikiFile(wikiRoot, pageId) {
-  if (!isCanonicalPageId(pageId)) return null;
-  const target = path.resolve(wikiRoot, `${pageId}.md`);
-  if (!target.startsWith(`${wikiRoot}${path.sep}`)) return null;
-  return target;
-}
-
+/**
+ * F11：`HATWIKI_LOCAL_DEV=1` 時，用 HATWIKI_WIKI_DIR 所在的 git repo 模擬兩層分支。
+ * 公開站畫面仍讀工作樹（等同已部署的 main）；編輯寫進本機 `contrib/u-1/wiki` 分支，
+ * 不改工作樹、不改 main、不寫 R2。
+ */
 function localWikiDevPlugin() {
   const active = process.env.HATWIKI_LOCAL_DEV === '1' && Boolean(externalWikiRealPath);
   return {
     name: 'hatwiki-local-wiki-dev',
     configureServer(server) {
       if (!active || !externalWikiRealPath) return;
-      const wikiRoot = externalWikiRealPath;
+      const repositoryPromise = createLocalGitRepository({
+        wikiDir: externalWikiRealPath,
+        publicRef: process.env.HATWIKI_LOCAL_PUBLIC_REF || LOCAL_DEV_PUBLIC_REF,
+      }).catch((error) => {
+        console.warn(`[hatwiki] local git simulation unavailable: ${error.message}`);
+        return null;
+      });
 
-      server.middlewares.use('/__local-wiki-file', async (req, res) => {
+      server.middlewares.use(LOCAL_WIKI_GIT_PATH, async (req, res) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
-        const url = new URL(req.url || '/', 'http://localhost');
+        const reply = (status, payload) => {
+          res.statusCode = status;
+          res.end(JSON.stringify(payload));
+        };
 
-        if (req.method === 'GET') {
-          const pageId = url.searchParams.get('pageId') ?? '';
-          const filePath = resolveWikiFile(wikiRoot, pageId);
-          if (!filePath) {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: 'invalid_input' }));
-            return;
-          }
-          if (!existsSync(filePath)) {
-            res.statusCode = 404;
-            res.end(JSON.stringify({ error: 'page_not_found' }));
-            return;
-          }
-          const content = readFileSync(filePath, 'utf8');
-          res.statusCode = 200;
-          res.end(JSON.stringify({ pageId, content, baseSha: sha256Hex(content) }));
-          return;
+        if (req.method !== 'POST') return reply(405, { ok: false, error: 'method_not_allowed' });
+        // 強制 JSON：跨站的瀏覽器請求會因此需要 CORS 預檢而被擋下。
+        if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) {
+          return reply(415, { ok: false, error: 'unsupported_media_type' });
         }
+        const repository = await repositoryPromise;
+        if (!repository) return reply(503, { ok: false, error: 'local_git_unavailable' });
 
-        if (req.method === 'POST') {
+        let body;
+        try {
           const chunks = [];
           for await (const chunk of req) chunks.push(Buffer.from(chunk));
-          try {
-            const body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
-            const pageId = typeof body.pageId === 'string' ? body.pageId.trim() : '';
-            const baseSha = typeof body.baseSha === 'string' ? body.baseSha.trim() : '';
-            const content = typeof body.content === 'string' ? body.content : '';
-            const filePath = resolveWikiFile(wikiRoot, pageId);
-            if (!filePath || !baseSha || !isPublicMarkdown(pageId, content)) {
-              res.statusCode = 400;
-              res.end(JSON.stringify({ error: 'invalid_input' }));
-              return;
-            }
-            if (!existsSync(filePath)) {
-              res.statusCode = 404;
-              res.end(JSON.stringify({ error: 'page_not_found' }));
-              return;
-            }
-            const current = readFileSync(filePath, 'utf8');
-            if (sha256Hex(current) !== baseSha) {
-              res.statusCode = 409;
-              res.end(JSON.stringify({ error: 'conflict' }));
-              return;
-            }
-            writeFileSync(filePath, content, 'utf8');
-            res.statusCode = 200;
-            res.end(JSON.stringify({ status: 'committed', pageId, revision: sha256Hex(content) }));
-          } catch {
-            res.statusCode = 400;
-            res.end(JSON.stringify({ error: 'invalid_input' }));
-          }
-          return;
+          body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+        } catch {
+          return reply(400, { ok: false, error: 'invalid_input' });
         }
-
-        res.statusCode = 405;
-        res.end(JSON.stringify({ error: 'method_not_allowed' }));
+        if (!body || typeof body.op !== 'string' || !LOCAL_GIT_OPERATIONS.has(body.op) || !Array.isArray(body.args)) {
+          return reply(400, { ok: false, error: 'invalid_input' });
+        }
+        const args = body.args.map((value) => (value === null ? undefined : value));
+        try {
+          const result = await repository[body.op](...args);
+          return reply(200, { ok: true, result: result ?? null });
+        } catch (error) {
+          if (error instanceof StalePageError || (error instanceof Error && error.message === 'stale_page')) return reply(200, { ok: false, error: 'stale_page' });
+          const code = error instanceof Error && LOCAL_GIT_ERRORS.has(error.message) ? error.message : 'local_git_failed';
+          if (code === 'local_git_failed') console.warn(`[hatwiki] local git ${body.op} failed: ${error instanceof Error ? error.message : error}`);
+          return reply(200, { ok: false, error: code });
+        }
       });
     },
   };

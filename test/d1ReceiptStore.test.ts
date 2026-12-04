@@ -116,3 +116,29 @@ test('rejects a receipt written with an expired fencing token', async () => {
   const store = createD1ReceiptStore(db);
   await assert.rejects(store.put({ requestId: 'request-1', status: 'committed', revision: 'old' }, { actorUserId: 7, pageId: 'concepts/hatwiki', inputSha256: 'a'.repeat(64) }, 'expired-lease'), /request_conflict/);
 });
+
+test('release deletes only the caller-owned claim so a failed request can be retried immediately', async () => {
+  const prepared: string[] = [];
+  const bound: unknown[][] = [];
+  const db = {
+    prepare(query: string) {
+      prepared.push(query);
+      return {
+        bind(...values: unknown[]) {
+          bound.push(values);
+          return this;
+        },
+        async first() {
+          return null;
+        },
+        async run() {
+          return { meta: { changes: 1 } };
+        },
+      };
+    },
+  };
+
+  await createD1ReceiptStore(db).release?.('request-9', 'lease-9');
+  assert.deepEqual(prepared, ['DELETE FROM edit_claims WHERE request_id = ? AND claim_token = ?']);
+  assert.deepEqual(bound, [['request-9', 'lease-9']]);
+});

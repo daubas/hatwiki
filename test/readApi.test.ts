@@ -39,6 +39,22 @@ test('search delegates q and returns only PublicWiki JSON without caching', asyn
   assert.deepEqual(queries, ['public text']);
 });
 
+test('search forwards an explicit includeDrafts/drafts flag and defaults to stable-only', async () => {
+  const seen: Array<boolean | undefined> = [];
+  const api = createReadApi({
+    searchWiki: async (_query, options) => {
+      seen.push(options?.includeDrafts);
+      return [];
+    },
+    readPage: async () => null,
+  });
+
+  for (const query of ['q=x', 'q=x&includeDrafts=1', 'q=x&includeDrafts=true', 'q=x&drafts=1', 'q=x&drafts=0', 'q=x&includeDrafts=yes', 'q=x&includeDrafts=false&drafts=1']) {
+    await api.search(`https://hatwiki.test/api/search?${query}`);
+  }
+  assert.deepEqual(seen, [false, true, true, true, false, false, false]);
+});
+
 test('read returns a JSON 404 when PublicWiki has no canonical page', async () => {
   const pageIds: string[] = [];
   const api = createReadApi({

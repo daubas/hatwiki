@@ -1,5 +1,5 @@
 import { normalizeMarkdownTarget, resolveLink } from './wikiLinks.ts';
-import { isDraftStatus } from './contracts.ts';
+import { isListedStatus } from './contracts.ts';
 import type { LinkResolution, PageRead, PublicPage, PublicProjection, PublicSearchResult } from './contracts.ts';
 
 const SEARCH_RESULT_LIMIT = 8;
@@ -73,7 +73,7 @@ export function createPublicWiki(projection: PublicProjection) {
       const snapshot = await projection.readSnapshot();
       // ponytail: fixed result cap keeps Agent context bounded; add ranking/indexing when the corpus outgrows this.
       return snapshot.pages
-        .filter((page) => options.includeDrafts || !isDraftStatus(page.status))
+        .filter((page) => isListedStatus(page.status, options))
         .filter((page) => `${page.title}\n${page.markdown}`.toLowerCase().includes(needle))
         .slice(0, SEARCH_RESULT_LIMIT)
         .map((page) => ({

@@ -28,9 +28,16 @@ function isPublicEntry(pageId: string, visibility: unknown): boolean {
     && !lowerParts.some((part) => part.startsWith('_'))
     && lowerParts[0] !== 'raw'
     && lowerParts[0] !== 'extracted'
+    // 舊衝突流程的殘留候選稿（F8），PR Gate 會拒收，也不得出現在公開投影或寫入目標。
+    && lowerParts[0] !== 'candidates'
     && leaf !== 'schema'
     && leaf !== 'log'
     && String(visibility || '').trim().toLowerCase() !== 'private';
+}
+
+/** 只看路徑（不看 visibility）是否落在公開投影規則內。 */
+export function isPublicPagePath(pageId: string): boolean {
+  return isPublicEntry(pageId, undefined);
 }
 
 export function isPublicMarkdown(pageId: string, content: string): boolean {
