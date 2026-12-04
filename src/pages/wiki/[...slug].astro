@@ -1,7 +1,6 @@
 ---
 import Layout from '../../components/Layout.astro';
 import GraphView from '../../components/GraphView.astro';
-import ReadingSurface from '../../components/ReadingSurface.astro';
 import WikiStatus from '../../components/WikiStatus.astro';
 import WikiContents from '../../components/WikiContents.astro';
 import { getLocale, t, withLocale } from '../../lib/i18n.ts';
@@ -11,29 +10,19 @@ import { createPublicWiki } from '../../lib/publicWiki.ts';
 import { buildLocalWikiGraph } from '../../lib/wikiGraph.ts';
 import { addHeadingIds, extractWikiOutline, removeLeadingTitle } from '../../lib/wikiOutline.ts';
 import { isDraftStatus } from '../../lib/contracts.ts';
-import { diffMarkdown } from '../../lib/variantDiff.ts';
 
 const snapshot = await getSiteSnapshot();
 const wiki = createPublicWiki({ readSnapshot: async () => snapshot });
 const locale = getLocale(Astro.url);
 const pageId = Astro.params.slug ?? '';
-const requestedVariant = Astro.url.searchParams.get('variant')?.trim() || undefined;
-const page = await wiki.readPage(pageId, requestedVariant);
+const page = await wiki.readPage(pageId);
 if (!page) return new Response(t(locale, 'notFound'), { status: 404 });
-const primaryPage = requestedVariant ? await wiki.readPage(pageId) : page;
 const localGraph = buildLocalWikiGraph(snapshot, page.pageId);
 const pageHref = (id: string) => withLocale(`/wiki/${id.split('/').map(encodeURIComponent).join('/')}`, locale);
 const editHref = withLocale(`/edit/${page.pageId.split('/').map(encodeURIComponent).join('/')}`, locale);
 const outline = extractWikiOutline(page.markdown);
 const html = addHeadingIds(removeLeadingTitle(await renderWiki(page.markdown, page.pageId)), outline);
 const hasDiagnostics = page.links.some((link) => link.status !== 'resolved');
-const variants = page.variants ?? [];
-const versionHref = (variantId?: string) => {
-  const path = `/wiki/${page.pageId.split('/').map(encodeURIComponent).join('/')}`;
-  const localized = withLocale(path, locale);
-  return variantId ? `${localized}${localized.includes('?') ? '&' : '?'}variant=${encodeURIComponent(variantId)}` : localized;
-};
-const diff = requestedVariant && primaryPage ? diffMarkdown(primaryPage.markdown, page.markdown) : [];
 const citationHref = (resource: string) => {
   if (/^https?:\/\//i.test(resource)) return resource;
   if (resource.startsWith('/raw/')) return undefined;
@@ -56,39 +45,15 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
       <h1 id="wiki-page-title">{page.title}</h1>
       <nav class="page-tabs" aria-label={locale === 'en' ? 'Page actions' : '頁面操作'}>
         <a href="#wiki-content" aria-current="page">{locale === 'en' ? 'Read' : '閱讀'}</a>
-        <a href="#reading-surface">{locale === 'en' ? 'Reading guide' : 'A2UI 共讀'}</a>
         <a href={editHref}>{locale === 'en' ? 'Edit source' : '編輯原稿'}</a>
         <a href="#page-information">{locale === 'en' ? 'Page information' : '頁面資訊'}</a>
       </nav>
       {page.description && <p class="page-description">{page.description}</p>}
-      {requestedVariant && <p class="version-notice">{t(locale, 'pageSelectedVersion')} · <a href={versionHref()}>{t(locale, 'pagePrimaryVersion')}</a></p>}
     </header>
 
-    <WikiStatus status={requestedVariant ? undefined : page.status} staleAfter={requestedVariant ? undefined : page.staleAfter} pendingCandidates={requestedVariant ? undefined : page.pendingCandidates} {locale} />
+    <WikiStatus status={page.status} staleAfter={page.staleAfter} pendingCandidates={page.pendingCandidates} {locale} />
     <WikiContents {outline} {hasSources} {locale} position="inline" />
     {page.pageId.startsWith('sources/') && <p class="source-notice">{locale === 'en' ? 'This page summarizes a source. Check the original evidence before using its claims.' : '這是來源摘要頁。引用其中的說法前，請回到原始資料核對。'}</p>}
-
-    {variants.length > 0 && <section class="wiki-versions" aria-labelledby="wiki-versions-title">
-      <p class="section-kicker" id="wiki-versions-title">{t(locale, 'pageVersions')}</p>
-      <p class="versions-hint">{t(locale, 'pageVersionsHint')}</p>
-      <div class="version-list">
-        <a class:list={['version-card', { 'version-card--selected': !requestedVariant }]} href={versionHref()}>
-          <strong>{primaryPage?.title ?? page.title}</strong>
-          <span>{t(locale, 'pagePrimaryVersion')}</span>
-        </a>
-        {variants.map((variant) => <a class:list={['version-card', { 'version-card--selected': requestedVariant === variant.variantId }]} href={versionHref(variant.variantId)}>
-          <strong>{variant.title}</strong>
-          <span>{t(locale, 'pageOtherVersion')} · {variant.revision.slice(0, 10)}</span>
-          <small>{t(locale, 'pageVariantViews')} {variant.support.views} · {t(locale, 'pageVariantEndorsements')} {variant.support.endorsements} · {t(locale, 'pageVariantDisagreements')} {variant.support.disagreements}</small>
-        </a>)}
-      </div>
-      {requestedVariant && primaryPage && <details class="version-diff">
-        <summary>{t(locale, 'pageViewDiff')}</summary>
-        <pre>{diff.map((line) => `${line.kind === 'added' ? '+ ' : line.kind === 'removed' ? '- ' : '  '}${line.text}`).join('\n')}</pre>
-      </details>}
-    </section>}
-
-    <ReadingSurface pageId={page.pageId} {editHref} {locale} />
 
     <section id="wiki-content" class="wiki-content" aria-label={locale === 'en' ? 'Article content' : '條目內容'} set:html={html} />
 
@@ -117,7 +82,7 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
   <div slot="right" class="wiki-side">
     <section aria-labelledby="wiki-local-graph-title">
       <h2 id="wiki-local-graph-title">{locale === 'en' ? 'Page connections' : '條目關聯圖'}</h2>
-      <p class="graph-hint">{locale === 'en' ? 'One link away · select a node to read it.' : '一層連結範圍 · 選取節點即可前往閱讀'}{requestedVariant && (locale === 'en' ? ' Based on the primary version.' : '（以主版本連結為準）')}</p>
+      <p class="graph-hint">{locale === 'en' ? 'One link away · select a node to read it.' : '一層連結範圍 · 選取節點即可前往閱讀'}</p>
       <GraphView graph={localGraph} variant="local" focusPageId={page.pageId} {locale} />
       <a class="global-graph-link" href={withLocale('/graph', locale)}>{locale === 'en' ? 'Explore the full graph →' : '探索完整知識圖譜 →'}</a>
     </section>
@@ -157,18 +122,8 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
   .page-tabs a:hover { color:var(--accent); }
   .page-tabs a[aria-current] { border-bottom:2px solid var(--lime); color:var(--lime); }
   .page-description { margin:0; font-size:1.05rem; line-height:1.85; }
-  .version-notice, .source-notice { color:var(--muted); font-size:.86rem; line-height:1.65; }
+  .source-notice { color:var(--muted); font-size:.86rem; line-height:1.65; }
   .source-notice { padding:10px 14px; border-left:3px solid var(--line); background:var(--panel); }
-  .section-kicker { margin:0 0 8px; font-size:.9rem; font-weight:700; }
-  .wiki-versions { margin:24px 0; border:1px solid var(--line); padding:16px; background:var(--panel); }
-  .versions-hint { margin:0 0 14px; color:var(--muted); font-size:.85rem; }
-  .version-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; }
-  .version-card { display:grid; gap:4px; min-width:0; border:1px solid var(--line); padding:12px; color:var(--text); text-decoration:none; background:var(--bg); overflow-wrap:anywhere; }
-  .version-card:hover, .version-card--selected { border-color:var(--accent); background:var(--soft); }
-  .version-card span, .version-card small { color:var(--muted); font-size:.78rem; }
-  .version-diff { margin-top:16px; }
-  .version-diff summary { cursor:pointer; color:var(--accent); }
-  .version-diff pre { max-height:360px; overflow:auto; padding:14px; background:var(--soft); white-space:pre-wrap; overflow-wrap:anywhere; }
   .wiki-content { min-width:0; margin-top:28px; font-size:1rem; line-height:1.85; overflow-wrap:anywhere; }
   .wiki-content :global(p), .wiki-content :global(li) { line-height:1.85; }
   .wiki-content :global(h2), .wiki-sources h2 { margin:32px 0 16px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:1.4rem; font-weight:700; line-height:1.5; }

@@ -1,4 +1,4 @@
-import { isSafeVariantId, StalePageError } from './editContracts.ts';
+import { StalePageError } from './editContracts.ts';
 import type {
   EditActor,
   EditReceiptBinding,
@@ -6,7 +6,6 @@ import type {
   EditPolicy,
   EditReceipt,
   EditReceiptStore,
-  PublicPublisher,
   WikiRepository,
 } from './editContracts.ts';
 import { isContributorBranch, isSafeBranch } from './wikiRepositoryConfig.ts';
@@ -14,7 +13,6 @@ import { isContributorBranch, isSafeBranch } from './wikiRepositoryConfig.ts';
 type EditDependencies = {
   repository: WikiRepository;
   receipts: EditReceiptStore;
-  publisher: PublicPublisher;
   policy: EditPolicy;
 };
 
@@ -24,8 +22,7 @@ function trailerValue(value: string): string {
 
 function messageFor(actor: EditActor, input: EditPageInput): string {
   return `${input.reason}\n\nHatWiki-User-ID: ${actor.userId}\nHatWiki-Login: ${trailerValue(actor.login)}\nHatWiki-Request-ID: ${trailerValue(input.requestId)}`
-    + (actor.agent ? `\nHatWiki-Agent: ${trailerValue(actor.agent)}` : '')
-    + (input.sourceTaskId ? `\nHatWiki-Source-Task: ${trailerValue(input.sourceTaskId)}` : '');
+    + (actor.agent ? `\nHatWiki-Agent: ${trailerValue(actor.agent)}` : '');
 }
 
 function sameBytes(left: string, right: string): boolean {
@@ -35,9 +32,10 @@ function sameBytes(left: string, right: string): boolean {
 }
 
 async function editBinding(actor: EditActor, input: EditPageInput): Promise<EditReceiptBinding> {
+  // 第五格固定為空字串（原 sourceTaskId），讓既有 D1 收據的雜湊維持相容。
   const payload = input.ref === undefined
-    ? JSON.stringify([input.pageId, input.baseSha, input.content, input.reason, input.sourceTaskId ?? ''])
-    : JSON.stringify([input.pageId, input.baseSha, input.content, input.reason, input.sourceTaskId ?? '', input.ref]);
+    ? JSON.stringify([input.pageId, input.baseSha, input.content, input.reason, ''])
+    : JSON.stringify([input.pageId, input.baseSha, input.content, input.reason, '', input.ref]);
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
   return {
     actorUserId: actor.userId,
@@ -81,9 +79,7 @@ function isValidInput(input: EditPageInput): boolean {
     && isNonBlank(input.reason)
     && input.reason.length <= 160
     && !/[\r\n]/.test(input.reason)
-    && (input.sourceTaskId === undefined || (isTrimmedNonEmpty(input.sourceTaskId) && !/[\r\n]/.test(input.sourceTaskId)))
-    && (input.ref === undefined || input.ref === 'main' || input.ref === 'wiki-live' || (isSafeBranch(input.ref) && isContributorBranch(input.ref)))
-    && (input.ref !== 'wiki-live' || isSafeVariantId(input.requestId));
+    && (input.ref === undefined || input.ref === 'main' || input.ref === 'wiki-live' || (isSafeBranch(input.ref) && isContributorBranch(input.ref)));
 }
 
 function isValidActor(actor: EditActor): boolean {
@@ -119,7 +115,7 @@ function changedByteCount(before: string, after: string): number {
   return beforeEnd - start + afterEnd - start;
 }
 
-export function createEditPageService({ repository, receipts, publisher, policy }: EditDependencies) {
+export function createEditPageService({ repository, receipts, policy }: EditDependencies) {
   async function completePage(input: EditPageInput, revision: string, binding: EditReceiptBinding, claimToken: string, recovered = false): Promise<EditReceipt> {
     const readback = await repository.readPage(input.pageId, revision);
     if (!readback || !sameBytes(readback.content, input.content)) throw new Error('readback_mismatch');
@@ -127,10 +123,6 @@ export function createEditPageService({ repository, receipts, publisher, policy 
     const head = recovered ? await repository.readPage(input.pageId, input.ref) : readback;
     if (head?.sha !== readback.sha) throw new Error('recovery_head_advanced');
     const pendingLive = Boolean(input.ref && isContributorBranch(input.ref));
-    if (!pendingLive) {
-      const published = await publisher.publish({ revision, previousSha: input.baseSha, baseSha: readback.sha, pageId: input.pageId, content: input.content });
-      if (published.revision !== revision) throw new Error('publisher_mismatch');
-    }
 
     const receipt: EditReceipt = { requestId: input.requestId, status: pendingLive ? 'pending_live' : 'committed', revision };
     await receipts.put(receipt, binding, claimToken);
@@ -138,17 +130,6 @@ export function createEditPageService({ repository, receipts, publisher, policy 
   }
 
   async function completeConflict(input: EditPageInput, candidateRevision: string, binding: EditReceiptBinding, claimToken: string): Promise<EditReceipt> {
-    if (input.ref === 'wiki-live') {
-      if (!publisher.publishVariant) throw new Error('publisher_unavailable');
-      const published = await publisher.publishVariant({
-        variantId: input.requestId,
-        revision: candidateRevision,
-        baseSha: input.baseSha,
-        pageId: input.pageId,
-        content: input.content,
-      });
-      if (published.revision !== candidateRevision) throw new Error('publisher_mismatch');
-    }
     const receipt: EditReceipt = {
       requestId: input.requestId,
       status: 'conflict',
@@ -174,7 +155,7 @@ export function createEditPageService({ repository, receipts, publisher, policy 
       if (claim.status === 'in_progress') throw new Error('request_in_progress');
       const claimToken = claim.token;
 
-      const recovered = await repository.findRequestRevision(input.pageId, input.requestId, { actorUserId: actor.userId, ...(input.sourceTaskId ? { sourceTaskId: input.sourceTaskId } : {}) }, input.ref);
+      const recovered = await repository.findRequestRevision(input.pageId, input.requestId, { actorUserId: actor.userId }, input.ref);
       if (recovered?.kind === 'page') return completePage(input, recovered.revision, binding, claimToken, true);
       if (recovered?.kind === 'candidate') return completeConflict(input, recovered.revision, binding, claimToken);
 

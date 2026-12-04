@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { getWikiProjectionNamespace, getWikiPublicRef, getWikiRepositoryConfig, isContributorBranchMode, isSafeBranch } from '../src/lib/wikiRepositoryConfig.ts';
+import { getWikiPublicRef,getWikiRepositoryConfig, isContributorBranchMode, isSafeBranch } from '../src/lib/wikiRepositoryConfig.ts';
 
 test('uses one external content repository for authenticated reads and writes', () => {
   assert.deepEqual(getWikiRepositoryConfig({
@@ -47,11 +47,6 @@ test('separates the controlled public ref from the GitHub write branch', () => {
     repositoryId: 1356699469,
   });
   assert.equal(getWikiPublicRef({ WIKI_REF: 'main', WIKI_PUBLIC_REF: 'wiki-live' }), 'wiki-live');
-  assert.equal(getWikiProjectionNamespace({ WIKI_REPO: 'daubas/webmcp-okf', WIKI_REF: 'main', WIKI_PUBLIC_REF: 'wiki-live' }), 'daubas/webmcp-okf@wiki-live');
-  assert.notEqual(
-    getWikiProjectionNamespace({ WIKI_REPO: 'daubas/webmcp-okf', WIKI_REF: 'main' }),
-    getWikiProjectionNamespace({ WIKI_REPO: 'daubas/webmcp-okf', WIKI_REF: 'main', WIKI_PUBLIC_REF: 'wiki-live' }),
-  );
 });
 
 test('rejects missing or malformed repository configuration', () => {

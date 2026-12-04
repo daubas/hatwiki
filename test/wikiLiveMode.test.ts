@@ -2,9 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createEditPageService } from '../src/lib/editPageService.ts';
-import { createR2OverlayProjection } from '../src/lib/r2OverlayProjection.ts';
 import {
-  getWikiProjectionNamespace,
   getWikiRepositoryConfig,
   isLiveBranchMode,
 } from '../src/lib/wikiRepositoryConfig.ts';
@@ -77,7 +75,7 @@ test('fails closed when off or contributor mode points writes at wiki-live', () 
   }
 });
 
-test('commits a direct wiki-live edit and publishes the same revision', async () => {
+test('commits a direct wiki-live edit to GitHub and stores the receipt', async () => {
   const calls: string[] = [];
   const service = createEditPageService({
     repository: {
@@ -105,12 +103,6 @@ test('commits a direct wiki-live edit and publishes the same revision', async ()
       claim: async () => ({ status: 'claimed' as const, token: 'lease' }),
       put: async ({ status }) => calls.push(`receipt.put:${status}`),
     },
-    publisher: {
-      publish: async ({ revision }) => {
-        calls.push(`publish:${revision}`);
-        return { revision };
-      },
-    },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 
@@ -137,12 +129,11 @@ test('commits a direct wiki-live edit and publishes the same revision', async ()
     'read:guides/overview:wiki-live',
     'commit:guides/overview:wiki-live',
     'read:guides/overview:live-commit',
-    'publish:live-commit',
     'receipt.put:committed',
   ]);
 });
 
-test('does not acknowledge a stale wiki-live edit without a variant publisher', async () => {
+test('stores a stale wiki-live edit as a conflict candidate on the same ref', async () => {
   const calls: string[] = [];
   const service = createEditPageService({
     repository: {
@@ -171,16 +162,10 @@ test('does not acknowledge a stale wiki-live edit without a variant publisher', 
       claim: async () => ({ status: 'claimed' as const, token: 'lease' }),
       put: async ({ status }) => calls.push(`receipt.put:${status}`),
     },
-    publisher: {
-      publish: async () => {
-        calls.push('publish');
-        return { revision: 'unexpected' };
-      },
-    },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 
-  await assert.rejects(() => service.edit(
+  const result = await service.edit(
     { userId: 42, login: 'octo' },
     {
       requestId: 'request-stale-live',
@@ -190,39 +175,13 @@ test('does not acknowledge a stale wiki-live edit without a variant publisher', 
       reason: 'Clarify the note',
       ref: 'wiki-live',
     },
-  ), /publisher_unavailable/);
+  );
+  assert.deepEqual(result, { requestId: 'request-stale-live', status: 'conflict', candidateRevision: 'live-candidate' });
   assert.deepEqual(calls, [
     'receipt.get',
     'find:wiki-live',
     'read:guides/overview:wiki-live',
     'candidate:wiki-live',
-  ]);
-});
-
-test('projects live writes under the repository and wiki-live namespace', async () => {
-  const prefixes: string[] = [];
-  const env = {
-    ...baseEnv,
-    WIKI_BRANCH_MODE: 'live',
-    WIKI_PUBLIC_REF: 'wiki-live',
-    WIKI_WRITE_BRANCH: 'wiki-live',
-  };
-  const projection = createR2OverlayProjection(
-    { readSnapshot: async () => ({ revision: 'fixture', pages: [{ pageId: 'guides/overview', title: 'Overview', markdown: '# Old' }] }) },
-    {
-      list: async ({ prefix }) => {
-        prefixes.push(prefix);
-        return { objects: [] };
-      },
-      get: async () => null,
-    },
-    getWikiProjectionNamespace(env),
-  );
-
-  await projection.readSnapshot();
-
-  assert.deepEqual(prefixes.sort(), [
-    'published/daubas%2Fwebmcp-okf%40wiki-live/pages/',
-    'published/daubas%2Fwebmcp-okf%40wiki-live/variants/',
+    'receipt.put:conflict',
   ]);
 });

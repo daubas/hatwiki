@@ -31,7 +31,6 @@ const locale = getLocale(Astro.url);
       <nav class="primary-nav" aria-label={t(locale, 'primaryNavigation')}>
         <a href={withLocale('/wiki', locale)} aria-current={pathname.startsWith('/wiki') ? 'page' : undefined}>{t(locale, 'wiki')}</a>
         <a href={withLocale('/graph', locale)} aria-current={pathname === '/graph' ? 'page' : undefined}>{t(locale, 'graph')}</a>
-        <a href={withLocale('/sources/new', locale)} aria-current={pathname === '/sources/new' ? 'page' : undefined}>{t(locale, 'addSource')}</a>
       </nav>
       <div class="header-actions">
         <nav class="language-switch" aria-label={t(locale, 'language')}>

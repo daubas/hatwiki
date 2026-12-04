@@ -38,10 +38,10 @@ test('reuses an edit request id only when the submitted input is unchanged', () 
   assert.deepEqual(editRequestForInput('second', first, () => 'request-2'), { input: 'second', requestId: 'request-2' });
 });
 
-test('keeps retry errors distinct from source-task errors', () => {
-  const source = editResultMessage({ ok: false, error: 'source_already_used' }, { ...labels, error: { ...labels.error, source_already_used: '這筆資料已被使用' } });
+test('keeps retry errors distinct from the unknown-error fallback', () => {
+  const fallback = editResultMessage({ ok: false, error: 'unknown_error' }, labels);
   for (const error of ['request_conflict', 'request_in_progress', 'recovery_head_advanced']) {
-    assert.notEqual(editResultMessage({ ok: false, error }, labels), source);
+    assert.notEqual(editResultMessage({ ok: false, error }, labels), fallback);
   }
 });
 

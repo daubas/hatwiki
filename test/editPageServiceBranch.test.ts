@@ -8,7 +8,6 @@ const contributorRef = 'contrib/u-42/agent-notes';
 test('commits a contributor edit as pending_live without publishing and keeps one ref', async () => {
   const calls: string[] = [];
   const stored: unknown[] = [];
-  let published = 0;
   const service = createEditPageService({
     repository: {
       readPage: async (pageId, ref) => {
@@ -41,13 +40,6 @@ test('commits a contributor edit as pending_live without publishing and keeps on
         stored.push(receipt);
       },
     },
-    publisher: {
-      publish: async ({ revision }) => {
-        published += 1;
-        calls.push(`publish:${revision}`);
-        return { revision };
-      },
-    },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 
@@ -72,13 +64,11 @@ test('commits a contributor edit as pending_live without publishing and keeps on
     'read:guides/overview:commit-contributor',
     'receipt.put:pending_live',
   ]);
-  assert.equal(published, 0);
   assert.deepEqual(stored, [{ requestId: 'request-contributor', status: 'pending_live', revision: 'commit-contributor' }]);
 });
 
 test('recovers a contributor commit with the revision readback and explicit branch head', async () => {
   const calls: string[] = [];
-  let published = 0;
   const service = createEditPageService({
     repository: {
       readPage: async (pageId, ref) => {
@@ -102,13 +92,6 @@ test('recovers a contributor commit with the revision readback and explicit bran
       get: async () => null,
       claim: async () => ({ status: 'claimed' as const, token: 'lease' }),
       put: async ({ status }) => calls.push(`receipt.put:${status}`),
-    },
-    publisher: {
-      publish: async ({ revision }) => {
-        published += 1;
-        calls.push(`publish:${revision}`);
-        return { revision };
-      },
     },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
@@ -136,7 +119,6 @@ test('recovers a contributor commit with the revision readback and explicit bran
     `read:guides/overview:${contributorRef}`,
     'receipt.put:pending_live',
   ]);
-  assert.equal(published, 0);
 });
 
 test('stores a stale contributor candidate on the same ref without publishing', async () => {
@@ -167,12 +149,6 @@ test('stores a stale contributor candidate on the same ref without publishing', 
       },
       claim: async () => ({ status: 'claimed' as const, token: 'lease' }),
       put: async ({ status }) => calls.push(`receipt.put:${status}`),
-    },
-    publisher: {
-      publish: async ({ revision }) => {
-        calls.push(`publish:${revision}`);
-        return { revision };
-      },
     },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
@@ -227,7 +203,6 @@ test('does not reuse one request ID across contributor refs', async () => {
         stored = { ...receipt, ...binding };
       },
     },
-    publisher: { publish: async ({ revision }) => ({ revision }) },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 

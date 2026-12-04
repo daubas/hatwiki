@@ -58,14 +58,6 @@ export function getWikiPublicRef(env: Pick<WikiRepositoryEnv, 'WIKI_REF' | 'WIKI
   return ref;
 }
 
-export function getWikiProjectionNamespace(env: Pick<WikiRepositoryEnv, 'WIKI_REPO' | 'WIKI_REF' | 'WIKI_PUBLIC_REF'>): string {
-  const repository = env.WIKI_REPO?.match(/^([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
-  if (!repository || repository[1] === '.' || repository[1] === '..' || repository[2] === '.' || repository[2] === '..') {
-    throw new Error('Wiki repository is not configured');
-  }
-  return `${repository[1]}/${repository[2]}@${getWikiPublicRef(env)}`;
-}
-
 export function getWikiRepositoryConfig(env: WikiRepositoryEnv) {
   const repository = env.WIKI_REPO?.match(/^([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
   const installationId = Number(env.GITHUB_INSTALLATION_ID);

@@ -9,7 +9,6 @@ const body = {
   baseSha: 'blob-before',
   content: '# Updated',
   reason: 'Clarify the page',
-  sourceTaskId: 'task-1',
   authorizationConfirmed: true,
 };
 
@@ -36,7 +35,7 @@ test('requires a signed-in actor and an explicit publication authorization', asy
 test('passes only the edit contract to the service and returns its receipt', async () => {
   const calls: unknown[] = [];
   const response = await handleEditRequest(
-    new Request('https://hatwiki.test/api/edit', { method: 'POST', body: JSON.stringify({ ...body, ignored: 'value' }) }),
+    new Request('https://hatwiki.test/api/edit', { method: 'POST', body: JSON.stringify({ ...body, ignored: 'value', sourceTaskId: 'task-1' }) }),
     { userId: 7, login: 'octo' },
     async (actor, input) => {
       calls.push(actor, input);
@@ -54,7 +53,6 @@ test('passes only the edit contract to the service and returns its receipt', asy
       baseSha: 'blob-before',
       content: '# Updated',
       reason: 'Clarify the page',
-      sourceTaskId: 'task-1',
     },
   ]);
 });
@@ -80,7 +78,6 @@ test('does not accept or forward a client-provided ref', async () => {
     baseSha: 'blob-before',
     content: '# Updated',
     reason: 'Clarify the page',
-    sourceTaskId: 'task-1',
   });
 });
 
@@ -148,8 +145,8 @@ test('adds public page and GitHub revision links to edit receipts', () => {
   );
 });
 
-test('maps idempotency and source state conflicts to HTTP 409', async () => {
-  for (const code of ['request_conflict', 'request_in_progress', 'recovery_head_advanced', 'source_already_used', 'source_state_conflict', 'source_citation_missing']) {
+test('maps idempotency conflicts to HTTP 409', async () => {
+  for (const code of ['request_conflict', 'request_in_progress', 'recovery_head_advanced']) {
     const response = await handleEditRequest(new Request('https://hatwiki.test/api/edit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }), { userId: 7, login: 'octo' }, async () => { throw new Error(code); });
     assert.equal(response.status, 409);
     assert.deepEqual(await response.json(), { error: code });

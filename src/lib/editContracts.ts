@@ -10,23 +10,12 @@ export class StalePageError extends Error {
   }
 }
 
-export function isSafeVariantId(value: unknown): value is string {
-  return typeof value === 'string'
-    && value.length > 0
-    && value.length <= 255
-    && value === value.trim()
-    && value !== '.'
-    && value !== '..'
-    && !/[\\/?#\u0000-\u001f\u007f]/.test(value);
-}
-
 export type EditPageInput = {
   requestId: string;
   pageId: string;
   baseSha: string;
   content: string;
   reason: string;
-  sourceTaskId?: string;
   ref?: string;
 };
 
@@ -42,7 +31,6 @@ export type EditReceipt = {
   candidateRevision?: string;
   pageUrl?: string;
   revisionUrl?: string;
-  sourceTaskId?: string;
   changes?: import('./inspectChanges.ts').WikiChangeSummary;
 };
 
@@ -69,11 +57,6 @@ export interface EditReceiptStore {
   get(requestId: string): Promise<StoredEditReceipt | null>;
   claim(requestId: string, binding: EditReceiptBinding): Promise<{ status: 'claimed'; token: string } | { status: 'in_progress' | 'conflict' }>;
   put(receipt: EditReceipt, binding: EditReceiptBinding, claimToken: string): Promise<void>;
-}
-
-export interface PublicPublisher {
-  publish(page: { revision: string; previousSha: string; baseSha: string; pageId: string; content: string }): Promise<{ revision: string }>;
-  publishVariant?(variant: { variantId: string; revision: string; baseSha: string; pageId: string; content: string }): Promise<{ revision: string }>;
 }
 
 export type EditPolicy = {
