@@ -19,6 +19,7 @@ type EditDependencies = {
   policy: EditPolicy;
   /** `contributor`：只准寫登入者本人的 `contrib/u-<userId>/wiki`，衝突直接 409，不寫 `candidates/`。 */
   branchMode?: WikiBranchMode;
+  prepareContributorBranch?: () => Promise<void>;
 };
 
 /** Q1：個人分支上只准在這些目錄新建頁面，且起始狀態必須是 `status: draft`。 */
@@ -156,7 +157,7 @@ function assertNewDraftPage(pageId: string, content: string): void {
   }
 }
 
-export function createEditPageService({ repository, receipts, policy, branchMode = 'off' }: EditDependencies) {
+export function createEditPageService({ repository, receipts, policy, branchMode = 'off', prepareContributorBranch }: EditDependencies) {
   const contributorMode = branchMode === 'contributor';
 
   async function completePage(input: EditPageInput, revision: string, binding: EditReceiptBinding, claimToken: string, recovered = false): Promise<EditReceipt> {
@@ -266,6 +267,7 @@ export function createEditPageService({ repository, receipts, policy, branchMode
         // 公開分支只收公開 Markdown：要有 type/title，不可是 private、raw/、_ 開頭、schema/log。
         if (!isPublicMarkdown(input.pageId, input.content)) throw new ApiError('non_public_page', 400, { pageId: input.pageId });
         if (creating) assertNewDraftPage(input.pageId, input.content);
+        await prepareContributorBranch?.();
       } else if (creating) {
         throw new ApiError('new_page_forbidden', 403, { reason: 'contributor_mode_required' });
       }

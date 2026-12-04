@@ -16,6 +16,7 @@ export type WikiPageMetadata = {
   type?: string;
   title?: string;
   description?: string;
+  resource?: string;
   status?: string;
   staleAfter?: string;
   visibility?: string;
@@ -103,6 +104,11 @@ function scalar(value: FrontmatterValue | undefined): string | undefined {
   return typeof value === 'string' && value.trim() ? value.trim() : undefined;
 }
 
+export function publicPageResource(value: unknown): string | undefined {
+  const resource = typeof value === 'string' ? value.trim() : '';
+  return /^https?:\/\//i.test(resource) ? resource : undefined;
+}
+
 export function wikiPageMetadata(data: Record<string, FrontmatterValue>): WikiPageMetadata {
   const sources = data.sources;
   const citations = Array.isArray(sources)
@@ -126,6 +132,8 @@ export function wikiPageMetadata(data: Record<string, FrontmatterValue>): WikiPa
     if (value) metadata[field] = value;
   }
   if (citations.length > 0) metadata.citations = citations;
+  const resource = publicPageResource(data.resource);
+  if (resource) metadata.resource = resource;
   return metadata;
 }
 

@@ -49,8 +49,8 @@ test('keeps retry errors distinct from the unknown-error fallback', () => {
 test('a new draft starts as status: draft in a whitelisted directory with baseSha "new"', () => {
   assert.equal(NEW_PAGE_BASE_SHA, 'new');
   assert.equal(newDraftPageId('questions', ' retention-test.md '), 'questions/retention-test');
-  const content = newDraftTemplate('cases', 'A "quoted" title');
-  assert.match(content, /^---\ntype: Case\ntitle: "A \\"quoted\\" title"\nstatus: draft\n---/);
+  const content = newDraftTemplate('cases', 'A "quoted" title', new Date('2026-12-04T23:59:59Z'));
+  assert.match(content, /^---\ntype: Creator Case\ntitle: "A \\"quoted\\" title"\nstatus: draft\nstale_after: "2027-03-04"\n---/);
   assert.match(content, /Open Gaps/);
   assert.equal(newDraftProblem('cases/first-case', content), null);
   assert.equal(newDraftProblem('concepts/first-case', content), 'invalid_path');
@@ -59,10 +59,28 @@ test('a new draft starts as status: draft in a whitelisted directory with baseSh
   assert.equal(newDraftProblem('cases/first-case', '# no frontmatter'), 'non_public_page');
 });
 
+test('all four draft templates use the KB types and a quoted UTC date 90 days later', () => {
+  const types = {
+    questions: 'Question',
+    cases: 'Creator Case',
+    platforms: 'Platform Guidance',
+    strategies: 'Strategy Evidence',
+  } as const;
+  const today = new Date('2028-01-01T00:00:00Z');
+  for (const directory of ['questions', 'cases', 'platforms', 'strategies'] as const) {
+    const content = newDraftTemplate(directory, '', today);
+    assert.ok(content.includes(`\ntype: ${types[directory]}\n`));
+    assert.match(content, /^stale_after: "2028-03-31"$/m);
+    assert.equal(newDraftProblem(`${directory}/first-page`, content), null);
+  }
+  assert.equal(today.toISOString(), '2028-01-01T00:00:00.000Z');
+});
+
 test('branch write failures have their own copy and conflicts ask for the latest base', () => {
   for (const locale of ['zh-Hant', 'en'] as const) {
     const errors = branchEditErrorLabels(locale);
     for (const code of ['edit_conflict', 'recovery_head_advanced', 'github_rate_limited', 'page_exists', 'new_page_forbidden']) assert.ok(errors[code]);
+    assert.match(errors.fork_required, /GitHub.*fork.*pull request/i);
   }
   assert.equal(needsLatestBase('edit_conflict'), true);
   assert.equal(needsLatestBase('recovery_head_advanced'), true);

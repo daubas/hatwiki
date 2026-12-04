@@ -1,3 +1,5 @@
+import { t } from './i18n.ts';
+
 export type EditUiLabels = {
   completed: string;
   unableToSubmit: string;
@@ -47,6 +49,7 @@ export function branchEditErrorLabels(locale: 'zh-Hant' | 'en'): Record<string, 
       github_rate_limited: 'GitHub is rate limiting. Your text is kept; try again later',
       main_write_forbidden: 'Writing to main is not allowed',
       write_ref_forbidden: 'You can only write to your own contributor branch',
+      fork_required: t(locale, 'editErrorForkRequired'),
       page_not_found: 'The page does not exist on your branch. Sync main into your branch on GitHub first',
     }
     : {
@@ -60,6 +63,7 @@ export function branchEditErrorLabels(locale: 'zh-Hant' | 'en'): Record<string, 
       github_rate_limited: 'GitHub 限流中。稿件仍保留在本頁，請稍後再試',
       main_write_forbidden: '不可直接寫入 main',
       write_ref_forbidden: '只能寫入自己的個人分支',
+      fork_required: t(locale, 'editErrorForkRequired'),
       page_not_found: '個人分支上沒有這一頁；請先在 GitHub 把 main 同步回個人分支',
     };
 }

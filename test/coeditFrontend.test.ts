@@ -5,9 +5,11 @@ import type { BranchContext } from '../src/lib/branchApi.ts';
 import { isBranchWorkspaceEnabled, loadBranchView, overlayBranchPage } from '../src/lib/branchView.ts';
 import { branchBarState, parseBranchView, webMcpStatusText, wikiViewHref } from '../src/lib/coeditBar.ts';
 import type { BranchRepository } from '../src/lib/editContracts.ts';
+import { buildEvidenceCard } from '../src/lib/evidence.ts';
 import { nextGraphSize, observeElementResize } from '../src/lib/graphInteraction.ts';
 
-const draft = '---\ntype: Question\ntitle: New draft\nstatus: draft\n---\n\n# New draft\n';
+const resource = 'https://example.org/reference';
+const draft = `---\ntype: Question\ntitle: New draft\nstatus: draft\nresource: ${resource}\n---\n\n# New draft\n`;
 
 function context(refs: Record<string, string>): BranchContext {
   const repository: BranchRepository = {
@@ -31,12 +33,20 @@ test('loads an unmerged draft from the personal branch and overlays it on the pu
   assert.deepEqual([loaded.page.title, loaded.page.status, loaded.page.ref, loaded.page.commitSha, loaded.page.baseSha], ['New draft', 'draft', 'contrib/u-1/wiki', 'head', 'blob']);
   const snapshot = overlayBranchPage({ revision: 'r', pages: [] }, loaded.page);
   assert.deepEqual(snapshot.pages.map((page) => page.pageId), ['questions/new']);
+  assert.equal(loaded.page.resource, resource);
+  assert.equal(snapshot.pages[0].resource, resource);
 });
 
 test('diff view shows an added page, and nothing when the branch does not exist yet', async () => {
   const added = await loadBranchView(withBranch, 'questions/new', 'diff');
   assert.equal(added.kind, 'diff');
-  if (added.kind === 'diff') assert.match(added.lines, /^\+ ---\n\+ type: Question/);
+  if (added.kind === 'diff') {
+    assert.match(added.lines, /^\+ ---\n\+ type: Question/);
+    assert.equal(added.page?.resource, resource);
+    assert.ok(added.page);
+    const [source] = buildEvidenceCard(added.page).publicSources;
+    assert.equal(source?.drawer === 'public' && source.href, resource);
+  }
 
   const none = await loadBranchView(context({ main: 'base' }), 'questions/new', 'diff');
   assert.equal(none.kind === 'diff' && none.lines, '');

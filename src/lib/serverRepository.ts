@@ -21,6 +21,7 @@ export type WikiServerContext = BranchContext & {
   branchMode: WikiBranchMode;
   repository: BranchRepository;
   receipts: EditReceiptStore;
+  prepareContributorBranch?: () => Promise<void>;
 };
 
 // 本機模擬只活在 dev server 的單一 isolate 內，不碰 D1。
@@ -32,13 +33,18 @@ const localReceipts = createMemoryReceiptStore();
  */
 export async function createWikiServerContext(env: WikiServerEnv, request: Request, actor: EditActor, isDev: boolean): Promise<WikiServerContext> {
   if (isLocalDevMode(env, isDev)) {
+    const repository = createLocalGitClient(new URL(LOCAL_WIKI_GIT_PATH, request.url).toString());
+    const contributorRef = contributorWikiBranchFor(actor.userId);
     return {
       mode: 'local',
       branchMode: 'contributor',
-      repository: createLocalGitClient(new URL(LOCAL_WIKI_GIT_PATH, request.url).toString()),
+      repository,
       publicRef: LOCAL_DEV_PUBLIC_REF,
-      contributorRef: contributorWikiBranchFor(actor.userId),
+      contributorRef,
       receipts: localReceipts,
+      prepareContributorBranch: async () => {
+        await repository.ensureBranch({ branch: contributorRef, baseRef: LOCAL_DEV_PUBLIC_REF });
+      },
     };
   }
 
@@ -61,12 +67,20 @@ export async function createWikiServerContext(env: WikiServerEnv, request: Reque
   });
   const installation = await auth.createInstallationToken(config.installationId, config.repositoryId);
   const contributorMode = config.branchMode === 'contributor';
+  const repository = createGitHubRepository({ ...config, token: installation.token, fetcher: fetch, contributorWritesOnly: contributorMode });
+  const contributorRef = contributorMode ? contributorWikiBranchFor(actor.userId) : null;
   return {
     mode: 'github',
     branchMode: config.branchMode,
-    repository: createGitHubRepository({ ...config, token: installation.token, fetcher: fetch, contributorWritesOnly: contributorMode }),
+    repository,
     publicRef: config.publicRef,
-    contributorRef: contributorMode ? contributorWikiBranchFor(actor.userId) : null,
+    contributorRef,
+    ...(contributorRef ? {
+      prepareContributorBranch: async () => {
+        await repository.assertCollaboratorWrite(actor);
+        await repository.ensureBranch({ branch: contributorRef, baseRef: config.publicRef });
+      },
+    } : {}),
     repositorySlug: `${config.owner}/${config.repo}`,
     receipts: createD1ReceiptStore(env.HATWIKI_STATE as Parameters<typeof createD1ReceiptStore>[0]),
   };

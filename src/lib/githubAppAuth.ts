@@ -278,7 +278,7 @@ export function createGitHubAppAuth(options: GitHubAppAuthOptions) {
           'User-Agent': 'HatWiki-WebMCP',
           'X-GitHub-Api-Version': '2022-11-28',
         },
-        body: JSON.stringify({ repository_ids: [repositoryId], permissions: { contents: 'write' } }),
+        body: JSON.stringify({ repository_ids: [repositoryId], permissions: { contents: 'write', metadata: 'read' } }),
         redirect: 'manual',
       },
       options.now?.() ?? Date.now(),

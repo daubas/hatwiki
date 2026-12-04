@@ -6,6 +6,7 @@ import { StalePageError } from './src/lib/editContracts.ts';
 import { LOCAL_WIKI_GIT_PATH } from './src/lib/localGitClient.ts';
 import { createLocalGitRepository } from './src/lib/localGitRepository.ts';
 import { LOCAL_DEV_PUBLIC_REF } from './src/lib/localDevMode.ts';
+import { wikiBuildRevision } from './src/lib/wikiLoader.ts';
 
 // wiki/ 常是指向別處的符號連結；dev server 要允許讀它的實際位置，首頁才能讀 log.md。
 const wikiRealPath = existsSync('./wiki') ? realpathSync('./wiki') : undefined;
@@ -87,6 +88,9 @@ export default defineConfig({
   adapter: cloudflare({ imageService: 'passthrough' }),
   session: false,
   vite: {
+    define: {
+      'import.meta.env.HATWIKI_BUILD_COMMIT_SHA': JSON.stringify(wikiBuildRevision(process.env)),
+    },
     plugins: [localWikiDevPlugin()],
     server: {
       allowedHosts: true,

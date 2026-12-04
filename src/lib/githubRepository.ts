@@ -1,5 +1,5 @@
-import { StalePageError, type BranchComparison, type BranchComparisonFile, type RepositoryPage } from './editContracts.ts';
-import { throwIfGitHubRateLimited } from './httpErrors.ts';
+import { StalePageError, type BranchComparison, type BranchComparisonFile, type EditActor, type RepositoryPage } from './editContracts.ts';
+import { ApiError, throwIfGitHubRateLimited } from './httpErrors.ts';
 import { isContributorBranch, isSafeBranch } from './wikiRepositoryConfig.ts';
 
 type GitHubResponse = {
@@ -22,6 +22,8 @@ export type GitHubRepositoryOptions = {
 };
 
 const COMPARISON_STATUSES = new Set<BranchComparisonFile['status']>(['added', 'modified', 'removed', 'renamed', 'copied', 'changed', 'unchanged']);
+const COLLABORATOR_PERMISSION_TTL_MS = 5 * 60 * 1000;
+const collaboratorPermissions = new Map<string, { userId: Promise<number | null>; expiresAt: number }>();
 
 function canonicalSegments(pageId: string): string[] {
   if (typeof pageId !== 'string' || !pageId) throw new Error('Invalid page path');
@@ -156,6 +158,17 @@ export function createGitHubRepository(options: GitHubRepositoryOptions) {
     'X-GitHub-Api-Version': '2022-11-28',
   };
 
+  const writableCollaboratorId = async (login: string): Promise<number | null> => {
+    const url = `${apiBase}/collaborators/${encodeURIComponent(login)}/permission`;
+    const response = await send(fetcher, url, { method: 'GET', headers });
+    if (response.status === 404) return null;
+    if (response.status !== 200) throw new Error(`GitHub request failed (${response.status})`);
+    const result = await readJson(response) as { permission?: string; user?: { id?: unknown } } | null;
+    if (result?.permission !== 'admin' && result?.permission !== 'maintain' && result?.permission !== 'write') return null;
+    const id = result.user?.id;
+    return typeof id === 'number' && Number.isSafeInteger(id) && id > 0 ? id : null;
+  };
+
   const writeBranch = (ref: string | undefined): string => {
     const branch = ref ?? options.branch;
     if (!isSafeBranch(branch)) throw new Error('Invalid branch reference');
@@ -216,6 +229,33 @@ export function createGitHubRepository(options: GitHubRepositoryOptions) {
 
   const contentRoot = options.contentRoot ?? 'wiki';
   return {
+    async assertCollaboratorWrite(actor: EditActor): Promise<void> {
+      const key = `${options.owner}/${options.repo}:${actor.login}`.toLowerCase();
+      const now = Date.now();
+      let cached = collaboratorPermissions.get(key);
+      if (!cached || cached.expiresAt <= now) {
+        for (const [cachedKey, entry] of collaboratorPermissions) {
+          if (entry.expiresAt <= now) collaboratorPermissions.delete(cachedKey);
+        }
+        const entry = {
+          expiresAt: Infinity,
+          userId: writableCollaboratorId(actor.login).then(
+            (userId) => {
+              entry.expiresAt = Date.now() + COLLABORATOR_PERMISSION_TTL_MS;
+              return userId;
+            },
+            (error) => {
+              collaboratorPermissions.delete(key);
+              throw error;
+            },
+          ),
+        };
+        collaboratorPermissions.set(key, entry);
+        cached = entry;
+      }
+      if (await cached.userId !== actor.userId) throw new ApiError('fork_required', 403);
+    },
+
     async resolveRef(ref: string): Promise<string | null> {
       if (!isSafeBranch(ref)) throw new Error('Invalid branch reference');
       return readRef(ref);

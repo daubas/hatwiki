@@ -51,6 +51,12 @@ test('frontmatterStatus normalises case and reports missing frontmatter as undef
   assert.equal(frontmatterStatus('# No frontmatter'), undefined);
 });
 
+test('wikiPageMetadata keeps a trimmed public resource and filters non-HTTP values', () => {
+  const parsed = parseMarkdownFrontmatter('---\nresource: " https://example.org/reference "\n---\n');
+  assert.equal(wikiPageMetadata(parsed.data).resource, 'https://example.org/reference');
+  assert.equal(wikiPageMetadata({ resource: 'urn:growth-wiki:private:ref' }).resource, undefined);
+});
+
 test('candidates/ leftovers are never part of the public projection or a write target', () => {
   assert.equal(isPublicPagePath('candidates/questions/a/request-1'), false);
   assert.equal(isPublicMarkdown('candidates/questions/a/request-1', '---\ntype: Q\ntitle: T\n---\n'), false);

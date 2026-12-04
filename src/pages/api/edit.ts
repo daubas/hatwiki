@@ -27,6 +27,7 @@ export const POST: APIRoute = async ({ request }) => {
     receipts: context.receipts,
     policy: { protectedPaths: ['policies/**'], largeEditThreshold: 50_000 },
     branchMode: context.branchMode,
+    prepareContributorBranch: context.prepareContributorBranch,
   });
   const writeRef = context.contributorRef ?? undefined;
   const repositorySlug = context.repositorySlug ?? env.WIKI_REPO ?? 'local/dev';
@@ -35,7 +36,6 @@ export const POST: APIRoute = async ({ request }) => {
   return handleEditRequest(request, actor, async (editActor, input) => {
     // off 模式沿用舊規則：只能改公開投影裡已存在的頁。contributor 模式改由個人分支判斷頁面是否存在（可新建 draft）。
     if (wiki && !await wiki.readPage(input.pageId)) throw new Error('page_not_found');
-    if (writeRef) await context.repository.ensureBranch({ branch: writeRef, baseRef: context.publicRef });
     return withEditLinks(await service.edit(editActor, {
       ...input,
       ...(writeRef ? { ref: writeRef } : {}),

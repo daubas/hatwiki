@@ -10,22 +10,24 @@ export type DraftDirectory = (typeof DRAFT_PAGE_DIRECTORIES)[number];
 
 const PAGE_TYPES: Record<DraftDirectory, string> = {
   questions: 'Question',
-  cases: 'Case',
-  platforms: 'Platform',
-  strategies: 'Strategy',
+  cases: 'Creator Case',
+  platforms: 'Platform Guidance',
+  strategies: 'Strategy Evidence',
 };
 
 export function newDraftPageId(directory: string, slug: string): string {
   return `${directory}/${slug.trim().replace(/^\/+|\/+$/g, '').replace(/\.md$/i, '')}`;
 }
 
-export function newDraftTemplate(directory: DraftDirectory, title: string): string {
+export function newDraftTemplate(directory: DraftDirectory, title: string, today = new Date()): string {
   const name = title.trim() || '未命名草稿';
+  const staleAfter = new Date(today.getTime() + 90 * 86_400_000).toISOString().slice(0, 10);
   return [
     '---',
     `type: ${PAGE_TYPES[directory]}`,
     `title: ${JSON.stringify(name)}`,
     'status: draft',
+    `stale_after: "${staleAfter}"`,
     '---',
     '',
     `# ${name}`,

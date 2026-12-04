@@ -419,3 +419,31 @@ test('ensureBranch does not include the installation token in ref errors', async
     return true;
   });
 });
+
+test('shares collaborator permission lookups across requests and rechecks after five minutes', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 });
+  const pending = Promise.withResolvers<Response>();
+  const actor = { userId: 42, login: 'octo' };
+  let lookups = 0;
+  const options = {
+    owner: 'acme', repo: 'cached-wiki', branch: 'main', token: 'installation-token',
+    fetcher: async (url: string, init: RequestInit) => {
+      assert.equal(url, 'https://api.github.com/repos/acme/cached-wiki/collaborators/octo/permission');
+      assert.equal(init.method, 'GET');
+      assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer installation-token');
+      lookups += 1;
+      return lookups === 1 ? pending.promise : Response.json({ permission: 'read', user: { id: actor.userId } });
+    },
+  };
+  const first = createGitHubRepository(options).assertCollaboratorWrite(actor);
+  const second = createGitHubRepository(options).assertCollaboratorWrite({ ...actor, login: 'OCTO' });
+  assert.equal(lookups, 1);
+  pending.resolve(Response.json({ permission: 'write', user: { id: actor.userId } }));
+  await Promise.all([first, second]);
+  await createGitHubRepository(options).assertCollaboratorWrite(actor);
+  await assert.rejects(createGitHubRepository(options).assertCollaboratorWrite({ ...actor, userId: 54 }), /fork_required/);
+  assert.equal(lookups, 1);
+  t.mock.timers.tick(5 * 60 * 1000);
+  await assert.rejects(createGitHubRepository(options).assertCollaboratorWrite(actor), /fork_required/);
+  assert.equal(lookups, 2);
+});

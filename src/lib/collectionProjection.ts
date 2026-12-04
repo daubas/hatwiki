@@ -1,4 +1,5 @@
 import type { PublicPage, PublicProjection } from './contracts.ts';
+import { publicPageResource } from './frontmatter.ts';
 
 export type CollectionEntry = {
   id: string;
@@ -77,9 +78,7 @@ export function createCollectionProjection(
     .filter(({ entry, pageId }) => isPublicEntry(pageId, entry.data.visibility))
     .map(({ entry, pageId }) => {
       const citations = publicCitations(entry.data.sources);
-      const resource = typeof entry.data.resource === 'string' && /^https?:\/\//i.test(entry.data.resource.trim())
-        ? entry.data.resource.trim()
-        : undefined;
+      const resource = publicPageResource(entry.data.resource);
       const pendingCandidates = typeof entry.data.pendingCandidates === 'number'
         && Number.isFinite(entry.data.pendingCandidates)
         && entry.data.pendingCandidates >= 0

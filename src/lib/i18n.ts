@@ -96,6 +96,7 @@ export interface UiMessages {
   editErrorInvalidInput: string;
   editErrorNotFound: string;
   editErrorAppNotConfigured: string;
+  editErrorForkRequired: string;
   editErrorUnknown: string;
   editNetworkError: string;
   sources: string;
@@ -206,6 +207,7 @@ export const ui: Record<Locale, UiMessages> = {
     editErrorInvalidInput: '內容或欄位格式無效',
     editErrorNotFound: '找不到頁面',
     editErrorAppNotConfigured: 'GitHub App 尚未設定完成',
+    editErrorForkRequired: '你的 GitHub 帳號沒有此儲存庫的寫入權限。請在 GitHub 建立 fork，從 fork 向原儲存庫送出 Pull Request',
     editErrorUnknown: '請稍後再試',
     editNetworkError: '網路連線失敗，請稍後再試',
     sources: '來源',
@@ -314,6 +316,7 @@ export const ui: Record<Locale, UiMessages> = {
     editErrorInvalidInput: 'Invalid input',
     editErrorNotFound: 'Page not found',
     editErrorAppNotConfigured: 'The GitHub App is not configured',
+    editErrorForkRequired: 'Your GitHub account lacks write access to this repository. Fork it on GitHub and open a pull request from your fork to the original repository',
     editErrorUnknown: 'Please try again later',
     editNetworkError: 'Network error. Please try again later.',
     sources: 'Sources',

@@ -5,7 +5,7 @@ import { createPublicWiki } from './publicWiki.ts';
 
 async function getProjection() {
   const entries = await getCollection('wiki');
-  return createCollectionProjection('local-fixture', entries);
+  return createCollectionProjection(import.meta.env.HATWIKI_BUILD_COMMIT_SHA, entries);
 }
 
 export async function getSiteWiki() {

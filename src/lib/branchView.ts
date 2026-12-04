@@ -19,6 +19,7 @@ export type ViewedPage = {
   title: string;
   markdown: string;
   description?: string;
+  resource?: string;
   status?: string;
   staleAfter?: string;
   citations?: WikiCitation[];
@@ -39,6 +40,7 @@ function viewedPage(pageId: string, markdown: string, metadata: WikiPageMetadata
     title: metadata.title ?? pageId,
     markdown,
     ...(metadata.description ? { description: metadata.description } : {}),
+    ...(metadata.resource ? { resource: metadata.resource } : {}),
     ...(metadata.status ? { status: metadata.status } : {}),
     ...(metadata.staleAfter ? { staleAfter: metadata.staleAfter } : {}),
     ...(metadata.citations ? { citations: metadata.citations } : {}),
@@ -94,6 +96,7 @@ export function overlayBranchPage(snapshot: PublicSnapshot, page: ViewedPage): P
     title: page.title,
     markdown: page.markdown,
     ...(page.description ? { description: page.description } : {}),
+    ...(page.resource ? { resource: page.resource } : {}),
     ...(page.status ? { status: page.status } : {}),
     ...(page.staleAfter ? { staleAfter: page.staleAfter } : {}),
     ...(page.citations ? { citations: page.citations } : {}),
