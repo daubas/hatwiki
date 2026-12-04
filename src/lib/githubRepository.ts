@@ -23,6 +23,7 @@ export type GitHubRepositoryOptions = {
 
 const COMPARISON_STATUSES = new Set<BranchComparisonFile['status']>(['added', 'modified', 'removed', 'renamed', 'copied', 'changed', 'unchanged']);
 const COLLABORATOR_PERMISSION_TTL_MS = 5 * 60 * 1000;
+const COLLABORATOR_IN_FLIGHT_TTL_MS = 30_000;
 const collaboratorPermissions = new Map<string, { userId: Promise<number | null>; expiresAt: number }>();
 
 function canonicalSegments(pageId: string): string[] {
@@ -238,14 +239,14 @@ export function createGitHubRepository(options: GitHubRepositoryOptions) {
           if (entry.expiresAt <= now) collaboratorPermissions.delete(cachedKey);
         }
         const entry = {
-          expiresAt: Infinity,
+          expiresAt: now + COLLABORATOR_IN_FLIGHT_TTL_MS,
           userId: writableCollaboratorId(actor.login).then(
             (userId) => {
               entry.expiresAt = Date.now() + COLLABORATOR_PERMISSION_TTL_MS;
               return userId;
             },
             (error) => {
-              collaboratorPermissions.delete(key);
+              if (collaboratorPermissions.get(key) === entry) collaboratorPermissions.delete(key);
               throw error;
             },
           ),

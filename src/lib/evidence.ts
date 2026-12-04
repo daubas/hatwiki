@@ -34,7 +34,16 @@ const WIKI_DIRECTORIES = new Set([
 
 const PUBLIC_ACCESS = new Set(['', 'public', 'open']);
 
-const LOCAL_HOST = /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[)|\.(local|internal|lan)$/i;
+const LOCAL_HOST = /^(localhost|127\.|0\.0\.0\.0|10\.|192\.168\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|\[)|\.(local|internal|lan|ts\.net)$/i;
+
+function canonicalResourceKey(resource: string): string {
+  const trimmed = resource.trim();
+  try {
+    return new URL(trimmed).toString();
+  } catch {
+    return trimmed;
+  }
+}
 
 function externalUrl(resource: string): string | undefined {
   if (!/^https?:\/\//i.test(resource)) return undefined;
@@ -120,8 +129,11 @@ export function buildEvidenceCard(
   today?: string,
 ): EvidenceCard {
   const citations = [...(page.citations ?? [])];
-  if (page.resource && !citations.some((source) => source.resource === page.resource)) {
-    citations.unshift({ id: 'canonical', resource: page.resource });
+  if (page.resource) {
+    const pageKey = canonicalResourceKey(page.resource);
+    if (!citations.some((source) => source.resource && canonicalResourceKey(source.resource) === pageKey)) {
+      citations.unshift({ id: 'canonical', resource: page.resource });
+    }
   }
   const sources = citations.map(classifyEvidenceSource);
   return {

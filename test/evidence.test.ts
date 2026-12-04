@@ -85,3 +85,24 @@ test('the public projection keeps access and summary so private sources stay pri
   assert.equal(buildEvidenceCard(page).privateSources.length, 1);
   assert.equal(buildEvidenceCard(page).publicSources.length, 0);
 });
+
+test('treats .ts.net hosts as private and deduplicates normalized page.resource against private citations', () => {
+  assert.equal(classifyEvidenceSource({ id: 'ts', resource: 'http://mac-mini.tail1234.ts.net:3085/review' }).drawer, 'private');
+  assert.equal(classifyEvidenceSource({ id: 'ts-bare', resource: 'https://mac-mini.ts.net/app' }).drawer, 'private');
+
+  const cardHttps = buildEvidenceCard({
+    markdown: '# Page',
+    resource: 'https://Example.TEST:443/members-only',
+    citations: [{ id: 'interview', resource: 'https://example.test/members-only', access: 'private', title: 'Private interview' }],
+  });
+  assert.equal(cardHttps.publicSources.length, 0);
+  assert.equal(cardHttps.privateSources.length, 1);
+
+  const cardHttp = buildEvidenceCard({
+    markdown: '# Page',
+    resource: 'http://Example.TEST:80/members-only',
+    citations: [{ id: 'interview', resource: 'http://example.test/members-only', access: 'private', title: 'Private interview' }],
+  });
+  assert.equal(cardHttp.publicSources.length, 0);
+  assert.equal(cardHttp.privateSources.length, 1);
+});

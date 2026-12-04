@@ -447,3 +447,30 @@ test('shares collaborator permission lookups across requests and rechecks after 
   await assert.rejects(createGitHubRepository(options).assertCollaboratorWrite(actor), /fork_required/);
   assert.equal(lookups, 2);
 });
+
+test('expires stalled in-flight collaborator lookup after 30s and does not delete a newer entry on late rejection', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 });
+  const firstPending = Promise.withResolvers<Response>();
+  const actor = { userId: 42, login: 'octo' };
+  let lookups = 0;
+  const options = {
+    owner: 'acme', repo: 'stalled-in-flight-wiki', branch: 'main', token: 'installation-token',
+    fetcher: async () => {
+      lookups += 1;
+      return lookups === 1 ? firstPending.promise : Response.json({ permission: 'write', user: { id: actor.userId } });
+    },
+  };
+
+  const first = createGitHubRepository(options).assertCollaboratorWrite(actor);
+  assert.equal(lookups, 1);
+
+  t.mock.timers.tick(30_000);
+  await createGitHubRepository(options).assertCollaboratorWrite(actor);
+  assert.equal(lookups, 2);
+
+  firstPending.reject(new Error('network timeout'));
+  await assert.rejects(first, /GitHub request failed/);
+
+  await createGitHubRepository(options).assertCollaboratorWrite(actor);
+  assert.equal(lookups, 2);
+});
