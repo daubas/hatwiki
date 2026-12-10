@@ -1,4 +1,5 @@
-import type { PublicProjection } from './contracts.ts';
+import type { PublicPage, PublicProjection } from './contracts.ts';
+import { publicPageResource } from './frontmatter.ts';
 
 export type CollectionEntry = {
   id: string;
@@ -28,9 +29,16 @@ function isPublicEntry(pageId: string, visibility: unknown): boolean {
     && !lowerParts.some((part) => part.startsWith('_'))
     && lowerParts[0] !== 'raw'
     && lowerParts[0] !== 'extracted'
+    // 舊衝突流程的殘留候選稿（F8），PR Gate 會拒收，也不得出現在公開投影或寫入目標。
+    && lowerParts[0] !== 'candidates'
     && leaf !== 'schema'
     && leaf !== 'log'
     && String(visibility || '').trim().toLowerCase() !== 'private';
+}
+
+/** 只看路徑（不看 visibility）是否落在公開投影規則內。 */
+export function isPublicPagePath(pageId: string): boolean {
+  return isPublicEntry(pageId, undefined);
 }
 
 export function isPublicMarkdown(pageId: string, content: string): boolean {
@@ -40,7 +48,7 @@ export function isPublicMarkdown(pageId: string, content: string): boolean {
   return Boolean(field('type') && field('title')) && isPublicEntry(pageId, field('visibility'));
 }
 
-function publicCitations(sources: unknown): Array<{ id: string; resource: string; title?: string }> | undefined {
+function publicCitations(sources: unknown): PublicPage['citations'] {
   if (!Array.isArray(sources)) return undefined;
 
   const citations = sources.flatMap((source) => {
@@ -50,8 +58,11 @@ function publicCitations(sources: unknown): Array<{ id: string; resource: string
     const resource = typeof record.resource === 'string' ? record.resource.trim() : '';
     if (!id || !resource) return [];
 
-    const citation: { id: string; resource: string; title?: string } = { id, resource };
-    if (typeof record.title === 'string' && record.title.trim()) citation.title = record.title.trim();
+    const citation: NonNullable<PublicPage['citations']>[number] = { id, resource };
+    for (const field of ['title', 'access', 'summary'] as const) {
+      const value = record[field];
+      if (typeof value === 'string' && value.trim()) citation[field] = value.trim();
+    }
     return [citation];
   });
 
@@ -67,9 +78,7 @@ export function createCollectionProjection(
     .filter(({ entry, pageId }) => isPublicEntry(pageId, entry.data.visibility))
     .map(({ entry, pageId }) => {
       const citations = publicCitations(entry.data.sources);
-      const resource = typeof entry.data.resource === 'string' && /^https?:\/\//i.test(entry.data.resource.trim())
-        ? entry.data.resource.trim()
-        : undefined;
+      const resource = publicPageResource(entry.data.resource);
       const pendingCandidates = typeof entry.data.pendingCandidates === 'number'
         && Number.isFinite(entry.data.pendingCandidates)
         && entry.data.pendingCandidates >= 0

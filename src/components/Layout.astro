@@ -1,7 +1,10 @@
 ---
 import WebMcpRegistration from './WebMcpRegistration.astro';
+import CoeditBar from './CoeditBar.astro';
+import { parseDraftsFlag } from '../lib/draftsPreference.ts';
 import { getLocale, LOCALES, switchLocaleUrl, t, withLocale } from '../lib/i18n.ts';
-const { title = 'HatWiki' } = Astro.props;
+const { title = 'HatWiki', pageId, branchView } = Astro.props;
+const draftsOverride = parseDraftsFlag(Astro.url.searchParams.get('drafts'));
 const pathname = Astro.url.pathname;
 const pageClass = pathname === '/' ? 'home-page' : pathname === '/graph' ? 'graph-page' : 'reading-page';
 const hasLeft = Astro.slots.has('left');
@@ -25,13 +28,13 @@ const locale = getLocale(Astro.url);
       <form class="site-search" action="/wiki" role="search">
         <label class="sr-only" for="site-search">{t(locale, 'wikiSearchLabel')}</label>
         {locale === 'en' && <input type="hidden" name="lang" value="en" />}
+        {draftsOverride !== undefined && <input type="hidden" name="drafts" value={draftsOverride ? '1' : '0'} />}
         <input id="site-search" name="q" type="search" placeholder={locale === 'en' ? 'Search HatWiki' : '搜尋 HatWiki'} value={Astro.url.searchParams.get('q') ?? ''} />
         <button type="submit">{locale === 'en' ? 'Search' : '搜尋'}</button>
       </form>
       <nav class="primary-nav" aria-label={t(locale, 'primaryNavigation')}>
         <a href={withLocale('/wiki', locale)} aria-current={pathname.startsWith('/wiki') ? 'page' : undefined}>{t(locale, 'wiki')}</a>
         <a href={withLocale('/graph', locale)} aria-current={pathname === '/graph' ? 'page' : undefined}>{t(locale, 'graph')}</a>
-        <a href={withLocale('/sources/new', locale)} aria-current={pathname === '/sources/new' ? 'page' : undefined}>{t(locale, 'addSource')}</a>
       </nav>
       <div class="header-actions">
         <nav class="language-switch" aria-label={t(locale, 'language')}>
@@ -49,6 +52,7 @@ const locale = getLocale(Astro.url);
         ><span id="account-label"><span class="account-long">GitHub&nbsp;</span>{t(locale, 'login')}</span> <span aria-hidden="true">↗</span></a>
       </div>
     </header>
+    <CoeditBar {locale} {pageId} view={branchView} />
     <div class:list={['shell', { 'shell--with-left': hasLeft, 'shell--with-aside': hasAside }]}>
       {hasLeft && <aside class="left-sidebar"><slot name="left" /></aside>}
       <main id="main-content" tabindex="-1"><slot /></main>

@@ -1,6 +1,30 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildLocalWikiGraph, buildWikiGraph } from '../src/lib/wikiGraph.ts';
+import type { PublicSnapshot } from '../src/lib/contracts.ts';
+import { buildLocalWikiGraph as buildLocal, buildWikiGraph as build, type WikiGraphOptions } from '../src/lib/wikiGraph.ts';
+
+// 這些測試關心連結與尺寸計算；預設的 `status === 'stable'` 白名單另外在檔案末端驗證，
+// 所以沒寫狀態的頁面在這裡補成 stable（明確寫了 draft 的頁不動）。
+const stamp = (snapshot: PublicSnapshot): PublicSnapshot => ({
+  ...snapshot,
+  pages: snapshot.pages.map((page) => ({ status: 'stable', ...page })),
+});
+const buildWikiGraph = (snapshot: PublicSnapshot, options?: WikiGraphOptions) => build(stamp(snapshot), options);
+const buildLocalWikiGraph = (snapshot: PublicSnapshot, pageId: string) => buildLocal(stamp(snapshot), pageId);
+
+test('the default graph lists only status: stable pages; includeDrafts lifts the whitelist', () => {
+  const snapshot: PublicSnapshot = { revision: 'status', pages: [
+    { pageId: 'guides/stable', title: 'Stable', markdown: '[[guides/draft]] [[guides/plain]]', status: 'Stable' },
+    { pageId: 'guides/draft', title: 'Draft', markdown: '', status: 'draft' },
+    { pageId: 'guides/plain', title: 'No status', markdown: '' },
+    { pageId: 'guides/old', title: 'Old', markdown: '', status: 'deprecated' },
+  ] };
+  assert.deepEqual(build(snapshot).nodes.map((node) => node.id), ['guides/stable']);
+  assert.deepEqual(build(snapshot).edges, []);
+  assert.deepEqual(build(snapshot, { includeDrafts: true }).nodes.map((node) => node.id), ['guides/stable', 'guides/draft', 'guides/plain']);
+  assert.deepEqual(buildLocal(snapshot, 'guides/stable').nodes.map((node) => node.id), ['guides/stable']);
+  assert.deepEqual(buildLocal(snapshot, 'guides/stable', { includeDrafts: true }).nodes.map((node) => node.id), ['guides/stable', 'guides/draft', 'guides/plain']);
+});
 
 test('builds canonical page nodes and resolved link edges for a snapshot', () => {
   const graph = buildWikiGraph({

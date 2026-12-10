@@ -1,4 +1,4 @@
-import { isDraftStatus } from './contracts.ts';
+import { isListedStatus } from './contracts.ts';
 
 export type WikiIndexItem = {
   id: string;
@@ -17,7 +17,7 @@ export function mergeWikiIndexPages(
 ): WikiIndexItem[] {
   const byId = new Map(metadata.map((item) => [item.id, item]));
   return pages
-    .filter((page) => options.includeDrafts || !isDraftStatus(page.status))
+    .filter((page) => isListedStatus(page.status, options))
     .map((page) => ({
       ...byId.get(page.pageId), id: page.pageId, title: page.title,
       ...(page.status ? { status: page.status } : {}),

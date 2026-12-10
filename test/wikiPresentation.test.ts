@@ -37,6 +37,8 @@ test('builds the index only from pages admitted by the public projection', () =>
   assert.deepEqual(mergeWikiIndexPages(
     [{ pageId: 'guides/getting-started', title: 'Getting started' }],
     [...items, { id: 'raw/secret', title: 'Secret' }],
+    // 這裡只驗證投影准入；狀態白名單另見 okfStatus.test.ts。
+    { includeDrafts: true },
   ), [items[1]]);
 });
 

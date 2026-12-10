@@ -1,5 +1,5 @@
 import { normalizeMarkdownTarget, resolveLink } from './wikiLinks.ts';
-import { isDraftStatus, type PublicPage, type PublicSnapshot } from './contracts.ts';
+import { isListedStatus, type PublicPage, type PublicSnapshot } from './contracts.ts';
 
 export type WikiGraphNode = {
   id: string;
@@ -26,7 +26,7 @@ function isVisiblePage(page: PublicPage, options: WikiGraphOptions): boolean {
   const status = page.status?.trim().toLowerCase();
   const segments = page.pageId.split('/');
   if (status === 'archived' || status === 'deprecated') return false;
-  if (!options.includeDrafts && isDraftStatus(page.status)) return false;
+  if (!isListedStatus(page.status, options)) return false;
   if (['catalog', 'index'].includes(segments.at(-1) || '')) return false;
   return !!options.includeSources || !['sources', 'research'].includes(segments[0]);
 }
@@ -73,8 +73,8 @@ function graphForPages(snapshot: PublicSnapshot, visiblePages: PublicPage[]): Wi
   return { revision: snapshot.revision, nodes, edges };
 }
 
-export function buildLocalWikiGraph(snapshot: PublicSnapshot, pageId: string): WikiGraph {
-  const graph = graphForPages(snapshot, snapshot.pages.filter((page) => page.pageId === pageId || isVisiblePage(page, {})));
+export function buildLocalWikiGraph(snapshot: PublicSnapshot, pageId: string, options: Pick<WikiGraphOptions, 'includeDrafts'> = {}): WikiGraph {
+  const graph = graphForPages(snapshot, snapshot.pages.filter((page) => page.pageId === pageId || isVisiblePage(page, options)));
   const graphNodeIds = new Set(graph.nodes.map((node) => node.id));
   if (!graphNodeIds.has(pageId)) return { ...graph, nodes: [], edges: [] };
 

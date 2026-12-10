@@ -1,49 +1,97 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../../components/Layout.astro';
 import GraphView from '../../components/GraphView.astro';
 import WikiStatus from '../../components/WikiStatus.astro';
 import WikiContents from '../../components/WikiContents.astro';
+import SideTabs from '../../components/SideTabs.astro';
+import EvidencePanel from '../../components/EvidencePanel.astro';
+import { isBranchWorkspaceEnabled, loadBranchView, overlayBranchPage, type LoadedBranchView, type ViewedPage } from '../../lib/branchView.ts';
+import { editPageHref, parseBranchView, wikiViewHref } from '../../lib/coeditBar.ts';
+import { resolveDraftsPreference } from '../../lib/draftsPreference.ts';
+import { isCanonicalPageId } from '../../lib/editPageService.ts';
+import { buildEvidenceCard, classifyEvidenceSource } from '../../lib/evidence.ts';
 import { getLocale, t, withLocale } from '../../lib/i18n.ts';
+import { ApiError } from '../../lib/httpErrors.ts';
+import { resolveSessionActor } from '../../lib/localDevMode.ts';
 import { renderWiki } from '../../lib/renderWiki.ts';
+import { createWikiServerContext, type WikiServerEnv } from '../../lib/serverRepository.ts';
 import { getSiteSnapshot } from '../../lib/siteWiki.ts';
 import { createPublicWiki } from '../../lib/publicWiki.ts';
 import { buildLocalWikiGraph } from '../../lib/wikiGraph.ts';
 import { addHeadingIds, extractWikiOutline, removeLeadingTitle } from '../../lib/wikiOutline.ts';
-import { isDraftStatus } from '../../lib/contracts.ts';
-import { diffMarkdown } from '../../lib/variantDiff.ts';
+import { isDraftStatus, type PageRead } from '../../lib/contracts.ts';
 
-const snapshot = await getSiteSnapshot();
-const wiki = createPublicWiki({ readSnapshot: async () => snapshot });
+const publicSnapshot = await getSiteSnapshot();
 const locale = getLocale(Astro.url);
+const english = locale === 'en';
 const pageId = Astro.params.slug ?? '';
-const requestedVariant = Astro.url.searchParams.get('variant')?.trim() || undefined;
-const page = await wiki.readPage(pageId, requestedVariant);
-if (!page) return new Response(t(locale, 'notFound'), { status: 404 });
-const primaryPage = requestedVariant ? await wiki.readPage(pageId) : page;
-const localGraph = buildLocalWikiGraph(snapshot, page.pageId);
+if (!isCanonicalPageId(pageId)) return new Response(t(locale, 'notFound'), { status: 404 });
+
+const vars = env as Record<string, string | undefined>;
+const actor = await resolveSessionActor(Astro.request, env, import.meta.env.DEV);
+const branchEnabled = isBranchWorkspaceEnabled(vars, import.meta.env.DEV);
+const view = branchEnabled ? parseBranchView(Astro.url.searchParams.get('view')) : 'public';
+const publicExists = publicSnapshot.pages.some((candidate) => candidate.pageId === pageId);
+
+// 只存在個人分支的新草稿：登入者從公開網址進來時導到「我的分支」。
+if (!publicExists && view === 'public') {
+  if (actor && branchEnabled) return Astro.redirect(wikiViewHref(pageId, 'mine', locale));
+  return new Response(t(locale, 'notFound'), { status: 404 });
+}
+
+let loaded: LoadedBranchView | null = null;
+if (view !== 'public' && actor) {
+  try {
+    const context = await createWikiServerContext(env as WikiServerEnv, Astro.request, actor, import.meta.env.DEV);
+    loaded = await loadBranchView(context, pageId, view);
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    loaded = { kind: 'error', code: error.code, status: error.status };
+  }
+}
+
+const viewed: ViewedPage | null = loaded && (loaded.kind === 'mine' || loaded.kind === 'diff') ? loaded.page : null;
+if (!viewed && !publicExists && !(loaded?.kind === 'diff')) {
+  const status = loaded?.kind === 'error' ? loaded.status : !actor ? 401 : 404;
+  return new Response(loaded?.kind === 'error' ? loaded.code : t(locale, !actor ? 'editErrorAuthentication' : 'notFound'), { status });
+}
+
+// 正文、連結、關聯圖與證據卡都從「目前檢視的版本」計算。
+const snapshot = viewed ? overlayBranchPage(publicSnapshot, viewed) : publicSnapshot;
+const page: PageRead = await createPublicWiki({ readSnapshot: async () => snapshot }).readPage(pageId) ?? {
+  pageId, title: pageId, markdown: '', revision: snapshot.revision, links: [], linkedPages: [], backlinks: [], backlinkPages: [],
+};
+
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Vary', 'Cookie');
+
+const drafts = resolveDraftsPreference({ url: Astro.url, cookie: Astro.request.headers.get('Cookie'), deploymentDefault: vars.WIKI_SHOW_DRAFTS });
+const localGraph = buildLocalWikiGraph(snapshot, page.pageId, { includeDrafts: drafts.includeDrafts });
 const pageHref = (id: string) => withLocale(`/wiki/${id.split('/').map(encodeURIComponent).join('/')}`, locale);
-const editHref = withLocale(`/edit/${page.pageId.split('/').map(encodeURIComponent).join('/')}`, locale);
-const outline = extractWikiOutline(page.markdown);
+const editHref = editPageHref(page.pageId, locale);
+const showingDiff = loaded?.kind === 'diff';
+const outline = showingDiff ? [] : extractWikiOutline(page.markdown);
 const html = addHeadingIds(removeLeadingTitle(await renderWiki(page.markdown, page.pageId)), outline);
 const hasDiagnostics = page.links.some((link) => link.status !== 'resolved');
-const variants = page.variants ?? [];
-const versionHref = (variantId?: string) => {
-  const path = `/wiki/${page.pageId.split('/').map(encodeURIComponent).join('/')}`;
-  const localized = withLocale(path, locale);
-  return variantId ? `${localized}${localized.includes('?') ? '&' : '?'}variant=${encodeURIComponent(variantId)}` : localized;
-};
-const diff = requestedVariant && primaryPage ? diffMarkdown(primaryPage.markdown, page.markdown) : [];
-const citationHref = (resource: string) => {
-  if (/^https?:\/\//i.test(resource)) return resource;
-  if (resource.startsWith('/raw/')) return undefined;
-  if (resource.startsWith('/') && resource.endsWith('.md')) return pageHref(resource.slice(1, -3));
-  return undefined;
-};
 const canonicalSource = page.resource && /^https?:\/\//i.test(page.resource) ? page.resource : undefined;
-const hasSources = Boolean(canonicalSource || page.citations?.length);
+const sources = (page.citations ?? []).filter((source) => source.resource !== canonicalSource).map(classifyEvidenceSource);
+const hasSources = !showingDiff && Boolean(canonicalSource || sources.length);
+const card = buildEvidenceCard(page);
+
+const versionLabel = viewed ? `${viewed.ref}@${viewed.commitSha.slice(0, 7)}` : english ? `published ${page.revision}` : `正式版 ${page.revision}`;
+const branchNotice = (() => {
+  if (view === 'public') return '';
+  if (!actor) return english ? 'Sign in with GitHub to view your branch. Showing the published page.' : '登入 GitHub 後才能檢視個人分支；目前顯示正式版。';
+  if (loaded?.kind === 'error') return english ? `Could not read your branch (${loaded.code}). Showing the published page.` : `讀不到個人分支（${loaded.code}）；目前顯示正式版。`;
+  if (loaded?.kind === 'missing') return english ? 'This page is not on your branch (sync main on GitHub). Showing the published page.' : '個人分支上沒有這一頁（可在 GitHub 同步 main）；目前顯示正式版。';
+  if (loaded?.kind === 'mine' && !loaded.contributorBranchExists) return english ? 'Your branch does not exist yet. Showing main.' : '個人分支尚未建立；目前顯示 main。';
+  if (loaded?.kind === 'diff' && !loaded.diff.head.exists) return english ? 'Your branch does not exist yet, so there is no difference.' : '個人分支尚未建立，沒有差異。';
+  return '';
+})();
 ---
 
-<Layout title={page.title}>
+<Layout title={page.title} pageId={page.pageId} branchView={view}>
   <WikiContents slot="left" {outline} {hasSources} {locale} />
   <article class="wiki-page" aria-labelledby="wiki-page-title">
     <header class="wiki-page-header">
@@ -59,61 +107,50 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
         <a href="#page-information">{locale === 'en' ? 'Page information' : '頁面資訊'}</a>
       </nav>
       {page.description && <p class="page-description">{page.description}</p>}
-      {requestedVariant && <p class="version-notice">{t(locale, 'pageSelectedVersion')} · <a href={versionHref()}>{t(locale, 'pagePrimaryVersion')}</a></p>}
     </header>
 
-    <WikiStatus status={requestedVariant ? undefined : page.status} staleAfter={requestedVariant ? undefined : page.staleAfter} pendingCandidates={requestedVariant ? undefined : page.pendingCandidates} {locale} />
+    <WikiStatus status={page.status} staleAfter={page.staleAfter} pendingCandidates={page.pendingCandidates} {locale} />
+    {branchNotice && <p class="source-notice" role="status">{branchNotice}</p>}
+    {viewed && <p class="source-notice">{english ? 'Viewing' : '目前檢視'} <code>{versionLabel}</code></p>}
     <WikiContents {outline} {hasSources} {locale} position="inline" />
     {page.pageId.startsWith('sources/') && <p class="source-notice">{locale === 'en' ? 'This page summarizes a source. Check the original evidence before using its claims.' : '這是來源摘要頁。引用其中的說法前，請回到原始資料核對。'}</p>}
 
-    {variants.length > 0 && <section class="wiki-versions" aria-labelledby="wiki-versions-title">
-      <p class="section-kicker" id="wiki-versions-title">{t(locale, 'pageVersions')}</p>
-      <p class="versions-hint">{t(locale, 'pageVersionsHint')}</p>
-      <div class="version-list">
-        <a class:list={['version-card', { 'version-card--selected': !requestedVariant }]} href={versionHref()}>
-          <strong>{primaryPage?.title ?? page.title}</strong>
-          <span>{t(locale, 'pagePrimaryVersion')}</span>
-        </a>
-        {variants.map((variant) => <a class:list={['version-card', { 'version-card--selected': requestedVariant === variant.variantId }]} href={versionHref(variant.variantId)}>
-          <strong>{variant.title}</strong>
-          <span>{t(locale, 'pageOtherVersion')} · {variant.revision.slice(0, 10)}</span>
-          <small>{t(locale, 'pageVariantViews')} {variant.support.views} · {t(locale, 'pageVariantEndorsements')} {variant.support.endorsements} · {t(locale, 'pageVariantDisagreements')} {variant.support.disagreements}</small>
-        </a>)}
-      </div>
-      {requestedVariant && primaryPage && <details class="version-diff">
-        <summary>{t(locale, 'pageViewDiff')}</summary>
-        <pre>{diff.map((line) => `${line.kind === 'added' ? '+ ' : line.kind === 'removed' ? '- ' : '  '}${line.text}`).join('\n')}</pre>
-      </details>}
-    </section>}
+    {loaded?.kind === 'diff'
+      ? <section id="wiki-content" class="wiki-content" aria-label={english ? 'Differences' : '差異'}>
+          <p>{english ? 'main vs. your branch, measured from their common ancestor:' : 'main 與個人分支比對（以兩者共同祖先為基準）：'} <code>{loaded.diff.mergeBaseSha?.slice(0, 7) ?? '—'}</code> → <code>{loaded.diff.head.commitSha?.slice(0, 7) ?? '—'}</code></p>
+          <pre class="branch-diff">{loaded.lines || (english ? 'No differences on this page.' : '這一頁沒有差異。')}</pre>
+        </section>
+      : <section id="wiki-content" class="wiki-content" aria-label={locale === 'en' ? 'Article content' : '條目內容'} set:html={html} />}
 
-    <section id="wiki-content" class="wiki-content" aria-label={locale === 'en' ? 'Article content' : '條目內容'} set:html={html} />
-
-    {(canonicalSource || (page.citations && page.citations.length > 0)) && <section class="wiki-sources" aria-labelledby="wiki-sources-title">
+    {hasSources && <section class="wiki-sources" aria-labelledby="wiki-sources-title">
       <h2 id="wiki-sources-title">{t(locale, 'sources')}</h2>
       <ul>
         {canonicalSource && <li><a href={canonicalSource}>{page.title} ↗</a></li>}
-        {page.citations?.filter((source) => source.resource !== canonicalSource).map((source) => {
-        const href = citationHref(source.resource);
-        return <li>{href
-          ? <a href={href}>{source.title ?? source.resource}</a>
-          : <><span>{source.title ?? source.resource}</span> <small>({t(locale, 'sourceUnavailable')})</small></>}
-        </li>;
-      })}</ul>
+        {sources.map((source) => <li>{source.drawer === 'public'
+          ? <a href={source.external ? source.href : withLocale(source.href, locale)}>{source.title}</a>
+          : <><span>{source.title}</span> <small>({t(locale, 'sourceUnavailable')})</small></>}
+        </li>)}
+      </ul>
     </section>}
     <details id="page-information" class="page-information">
       <summary>{locale === 'en' ? 'Page information' : '頁面資訊'}</summary>
       <dl>
         <dt>{t(locale, 'wikiPageId')}</dt><dd><code>{page.pageId}</code></dd>
         <dt>{t(locale, 'graphRevision')}</dt><dd><code>{page.revision}</code></dd>
+        {viewed && <><dt>ref</dt><dd><code>{viewed.ref}</code></dd></>}
+        {viewed && <><dt>commitSha</dt><dd><code>{viewed.commitSha}</code></dd></>}
+        {viewed?.baseSha && <><dt>baseSha</dt><dd><code>{viewed.baseSha}</code></dd></>}
       </dl>
       <a href={editHref}>{locale === 'en' ? 'Open the source editor' : '開啟原稿編輯器'}</a>
     </details>
   </article>
 
   <div slot="right" class="wiki-side">
+   <SideTabs {locale}>
+    <Fragment slot="graph">
     <section aria-labelledby="wiki-local-graph-title">
       <h2 id="wiki-local-graph-title">{locale === 'en' ? 'Page connections' : '條目關聯圖'}</h2>
-      <p class="graph-hint">{locale === 'en' ? 'One link away · select a node to read it.' : '一層連結範圍 · 選取節點即可前往閱讀'}{requestedVariant && (locale === 'en' ? ' Based on the primary version.' : '（以主版本連結為準）')}</p>
+      <p class="graph-hint">{locale === 'en' ? 'One link away · select a node to read it.' : '一層連結範圍 · 選取節點即可前往閱讀'}</p>
       <GraphView graph={localGraph} variant="local" focusPageId={page.pageId} {locale} />
       <a class="global-graph-link" href={withLocale('/graph', locale)}>{locale === 'en' ? 'Explore the full graph →' : '探索完整知識圖譜 →'}</a>
     </section>
@@ -138,6 +175,9 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
       <summary>{t(locale, 'linkDiagnostics')}</summary>
       <ul>{page.links.filter((link) => link.status !== 'resolved').map((link) => <li><code>{link.target}</code><span>{t(locale, link.status === 'ambiguous' ? 'linkAmbiguous' : 'linkUnresolved')}</span></li>)}</ul>
     </details>}
+    </Fragment>
+    <EvidencePanel slot="evidence" {card} pageId={page.pageId} {editHref} {locale} {versionLabel} />
+   </SideTabs>
   </div>
 </Layout>
 
@@ -153,18 +193,8 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
   .page-tabs a:hover { color:var(--accent); }
   .page-tabs a[aria-current] { border-bottom:2px solid var(--lime); color:var(--lime); }
   .page-description { margin:0; font-size:1.05rem; line-height:1.85; }
-  .version-notice, .source-notice { color:var(--muted); font-size:.86rem; line-height:1.65; }
+  .source-notice { color:var(--muted); font-size:.86rem; line-height:1.65; }
   .source-notice { padding:10px 14px; border-left:3px solid var(--line); background:var(--panel); }
-  .section-kicker { margin:0 0 8px; font-size:.9rem; font-weight:700; }
-  .wiki-versions { margin:24px 0; border:1px solid var(--line); padding:16px; background:var(--panel); }
-  .versions-hint { margin:0 0 14px; color:var(--muted); font-size:.85rem; }
-  .version-list { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; }
-  .version-card { display:grid; gap:4px; min-width:0; border:1px solid var(--line); padding:12px; color:var(--text); text-decoration:none; background:var(--bg); overflow-wrap:anywhere; }
-  .version-card:hover, .version-card--selected { border-color:var(--accent); background:var(--soft); }
-  .version-card span, .version-card small { color:var(--muted); font-size:.78rem; }
-  .version-diff { margin-top:16px; }
-  .version-diff summary { cursor:pointer; color:var(--accent); }
-  .version-diff pre { max-height:360px; overflow:auto; padding:14px; background:var(--soft); white-space:pre-wrap; overflow-wrap:anywhere; }
   .wiki-content { min-width:0; margin-top:28px; font-size:1rem; line-height:1.85; overflow-wrap:anywhere; }
   .wiki-content :global(p), .wiki-content :global(li) { line-height:1.85; }
   .wiki-content :global(h2), .wiki-sources h2 { margin:32px 0 16px; padding-bottom:6px; border-bottom:1px solid var(--line); font-size:1.4rem; font-weight:700; line-height:1.5; }
@@ -177,6 +207,7 @@ const hasSources = Boolean(canonicalSource || page.citations?.length);
   .wiki-content :global(pre) { max-width:100%; overflow:auto; padding:16px; background:var(--panel); border:1px solid var(--soft); font-size:.88rem; }
   .wiki-content :global(img) { max-width:100%; height:auto; }
   .wiki-content :global(blockquote) { margin:20px 0; padding:0 20px; border-left:3px solid var(--line); color:var(--muted); }
+  .branch-diff { white-space:pre-wrap; overflow-wrap:anywhere; }
   .wiki-sources { margin-top:32px; }
   .wiki-sources ul, .wiki-side ul { margin:0; padding-left:18px; }
   .wiki-sources li, .wiki-side li { margin-bottom:8px; overflow-wrap:anywhere; line-height:1.65; }

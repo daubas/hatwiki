@@ -62,6 +62,20 @@ test('read tool handlers delegate and return structured content', async () => {
   assert.deepEqual(calls, ['search:agents', 'read:topics/agents']);
 });
 
+test('search_wiki defaults includeDrafts to false', async () => {
+  const seen: boolean[] = [];
+  const search = createWebMcpTools({
+    searchWiki: async (_query, options) => { seen.push(options.includeDrafts); return []; },
+    readPage: async () => null,
+  }).find(tool => tool.name === 'search_wiki');
+  assert.ok(search);
+
+  await search.execute({ query: 'a' });
+  await search.execute({ query: 'a', includeDrafts: true });
+
+  assert.deepEqual(seen, [false, true]);
+});
+
 test('read_page reports a missing page as a structured error', async () => {
   const tools = createWebMcpTools({
     searchWiki: async () => [],
@@ -99,23 +113,6 @@ test('read_page rejects an invalid page ID without calling the reader', async ()
     field: 'pageId',
   });
   assert.equal(calls, 0);
-});
-
-test('read_page passes an optional live variant ID to the public reader', async () => {
-  const calls: Array<[string, string | undefined]> = [];
-  const tools = createWebMcpTools({
-    searchWiki: async () => [],
-    readPage: async (pageId, variantId) => {
-      calls.push([pageId, variantId]);
-      return { pageId, title: 'Example', markdown: 'Variant', revision: 'r1', links: [], backlinks: [] };
-    },
-  });
-  const read = tools.find((tool) => tool.name === 'read_page');
-  assert.ok(read);
-
-  await read.execute({ pageId: 'concepts/example', variantId: 'alt-1' });
-
-  assert.deepEqual(calls, [['concepts/example', 'alt-1']]);
 });
 
 test('search_wiki rejects a non-string query without calling the searcher', async () => {

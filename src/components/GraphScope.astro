@@ -1,23 +1,28 @@
 ---
 import type { Locale } from '../lib/i18n.ts';
 
-const { locale = 'zh-Hant', includeSources = false } = Astro.props as { locale?: Locale; includeSources?: boolean };
+const { locale = 'zh-Hant', includeSources = false, includeDrafts = false, draftsOverride = false } = Astro.props as { locale?: Locale; includeSources?: boolean; includeDrafts?: boolean; draftsOverride?: boolean };
 const copy = locale === 'en'
   ? {
       includeSources: 'Include source summaries',
       apply: 'Apply',
-      note: 'Colors represent page types; lines represent page links. Draft, archived, and catalog pages are excluded.',
+      note: includeDrafts
+        ? 'Colors represent page types; lines represent page links. Drafts are included; deprecated, archived, and catalog pages are excluded.'
+        : 'Colors represent page types; lines represent page links. Only stable pages are shown; catalog pages are excluded.',
     }
   : {
       includeSources: '加入來源摘要',
       apply: '套用',
-      note: '顏色代表頁面類型，連線代表頁面連結。草稿、封存與目錄頁不列入。',
+      note: includeDrafts
+        ? '顏色代表頁面類型，連線代表頁面連結。包含草稿；已淘汰、封存與目錄頁不列入。'
+        : '顏色代表頁面類型，連線代表頁面連結。只列 stable 正式條目；目錄頁不列入。',
     };
 ---
 
 <section class="graph-scope" aria-label={locale === 'en' ? 'Graph scope' : '圖譜範圍'}>
   <form class="graph-scope-form" method="get" action={Astro.url.pathname}>
     {locale === 'en' && <input type="hidden" name="lang" value="en" />}
+    {draftsOverride && <input type="hidden" name="drafts" value={includeDrafts ? '1' : '0'} />}
     <label class="graph-scope-option">
       <input type="checkbox" name="sources" value="1" checked={includeSources} />
       <span>{copy.includeSources}</span>

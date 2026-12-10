@@ -1,8 +1,20 @@
 <script>
   import { registerBrowserReadTools } from '../lib/browserWebMcp.ts';
+  import { webMcpStatusText } from '../lib/coeditBar.ts';
 
   const modelContext = (document as Document & { modelContext?: Parameters<typeof registerBrowserReadTools>[0] }).modelContext;
   const actor = await fetch('/api/session').then((response) => response.json()).then((value) => value.actor).catch(() => null);
-  const registration = await registerBrowserReadTools(modelContext, fetch, actor ? 'authenticated' : 'anonymous');
+  const session = actor ? 'authenticated' : 'anonymous';
+  const bar = document.querySelector<HTMLElement>('#coedit-bar');
+  const registration = await registerBrowserReadTools(modelContext, fetch, session, {
+    includeDrafts: () => bar?.dataset.drafts === '1',
+  });
   window.addEventListener('pagehide', registration.dispose, { once: true });
+
+  const status = document.querySelector<HTMLElement>('#webmcp-status');
+  if (status) {
+    status.textContent = webMcpStatusText(registration, bar?.dataset.locale === 'en' ? 'en' : 'zh-Hant');
+    status.dataset.state = !registration.supported ? 'unsupported' : registration.toolCount > 0 ? 'ready' : 'failed';
+    status.title = registration.toolNames.join(', ');
+  }
 </script>

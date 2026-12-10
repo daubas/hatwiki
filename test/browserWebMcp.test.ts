@@ -25,9 +25,11 @@ test('registers browser-native read tools that reuse the public HTTP API', async
       untrustedContentHint: true,
     });
   }
-  assert.deepEqual(await registered[0].tool.execute({ query: 'shared memory' }), { url: '/api/search?q=shared+memory' });
+  assert.equal(registration.toolCount, 2);
+  assert.deepEqual(registration.toolNames, ['search_wiki', 'read_page']);
+  assert.deepEqual(await registered[0].tool.execute({ query: 'shared memory' }), { url: '/api/search?q=shared+memory&includeDrafts=0' });
   assert.deepEqual(await registered[1].tool.execute({ pageId: 'concepts/hatwiki' }), { url: '/api/pages/concepts/hatwiki' });
-  assert.deepEqual(requests, ['/api/search?q=shared+memory', '/api/pages/concepts/hatwiki']);
+  assert.deepEqual(requests, ['/api/search?q=shared+memory&includeDrafts=0', '/api/pages/concepts/hatwiki']);
 
   registration.dispose();
   assert.ok(registered.every(({ signal }) => signal?.aborted));
@@ -62,87 +64,110 @@ test('registers edit_page as an authorization-gated write through the session AP
   }]);
 });
 
-test('authenticated read_page includes the canonical markdown and blob sha needed by edit_page', async () => {
+test('authenticated read_page returns one consistent version from the branch API only', async () => {
   const registered: any[] = [];
+  const requests: string[] = [];
   const modelContext = { registerTool: async (tool: any) => registered.push(tool) };
-  const fetchJson = async (url: string) => ({
-    ok: true,
-    json: async () => url.startsWith('/api/edit-source/')
-      ? { pageId: 'concepts/example', baseSha: 'blob-1', content: '# Canonical' }
-      : { pageId: 'concepts/example', title: 'Example', markdown: '# Public' },
-  }) as Response;
+  const version = { pageId: 'questions/new-draft', ref: 'contrib/u-1/wiki', commitSha: 'commit-1', baseSha: 'blob-1', markdown: '# Draft', status: 'draft' };
+  const fetchJson = async (url: string) => {
+    requests.push(url);
+    return { ok: true, status: 200, json: async () => version } as Response;
+  };
 
   await registerBrowserReadTools(modelContext, fetchJson, 'authenticated');
 
-  assert.deepEqual(await registered.find(({ name }) => name === 'read_page').execute({ pageId: 'concepts/example' }), {
-    pageId: 'concepts/example',
-    title: 'Example',
-    markdown: '# Public',
-    sourceMarkdown: '# Canonical',
-    baseSha: 'blob-1',
-  });
+  assert.deepEqual(await registered.find(({ name }) => name === 'read_page').execute({ pageId: 'questions/new-draft' }), version);
+  assert.deepEqual(requests, ['/api/branch/page/questions/new-draft?ref=mine']);
 });
 
-test('read_page can request a public live variant without changing the page route', async () => {
+test('read_page falls back to main without a writable baseSha when the branch lags behind', async () => {
+  const registered: any[] = [];
+  const modelContext = { registerTool: async (tool: any) => registered.push(tool) };
+  const fetchJson = async (url: string) => (url.endsWith('ref=mine')
+    ? { ok: false, status: 404, json: async () => ({ error: 'page_not_found', ref: 'contrib/u-1/wiki' }) }
+    : { ok: true, status: 200, json: async () => ({ ref: 'main', baseSha: 'blob-main', markdown: '# Main' }) }) as Response;
+
+  await registerBrowserReadTools(modelContext, fetchJson, 'authenticated');
+  const page = await registered.find(({ name }) => name === 'read_page').execute({ pageId: 'questions/new-on-main' });
+
+  assert.equal(page.ref, 'main');
+  assert.equal(page.editable, false);
+  assert.equal('baseSha' in page, false);
+});
+
+test('search_wiki follows the site drafts switch and lets the caller override it', async () => {
   const registered: any[] = [];
   const requests: string[] = [];
-  await registerBrowserReadTools(
-    { registerTool: async (tool: any) => registered.push(tool) },
-    async (url: string) => {
-      requests.push(url);
-      return { ok: true, json: async () => ({ pageId: 'concepts/example', variantId: 'alt-1' }) } as Response;
-    },
-  );
+  const fetchJson = async (url: string) => {
+    requests.push(url);
+    return { ok: true, json: async () => [] } as unknown as Response;
+  };
+  await registerBrowserReadTools({ registerTool: async (tool: any) => registered.push(tool) }, fetchJson, 'anonymous', { includeDrafts: () => true });
 
-  await registered.find(({ name }) => name === 'read_page').execute({ pageId: 'concepts/example', variantId: 'alt 1' });
+  await registered[0].execute({ query: 'x' });
+  await registered[0].execute({ query: 'x', includeDrafts: false });
 
-  assert.deepEqual(requests, ['/api/pages/concepts/example?variant=alt%201']);
+  assert.deepEqual(requests, ['/api/search?q=x&includeDrafts=1', '/api/search?q=x&includeDrafts=0']);
 });
 
-test('registers the Gate B source tools only for authenticated sessions', async () => {
+test('edit_page can create a draft and never forwards ref or sourceTaskId', async () => {
   const registered: any[] = [];
-  const requests: Array<{ url: string; init?: RequestInit }> = [];
+  let body: Record<string, unknown> = {};
+  await registerBrowserReadTools({ registerTool: async (tool: any) => registered.push(tool) }, async (_url, init) => {
+    body = JSON.parse(String(init?.body));
+    return { ok: true, json: async () => ({ status: 'pending_live' }) } as Response;
+  }, 'authenticated');
+  const input = { requestId: 'r', pageId: 'questions/new', baseSha: 'new', content: 'c', reason: 'why', authorizationConfirmed: true };
+
+  await registered.find(({ name }) => name === 'edit_page').execute({ ...input, ref: 'main', sourceTaskId: 'private' });
+
+  assert.deepEqual(body, input);
+});
+
+test('counts only the tools that were actually registered', async () => {
+  const registration = await registerBrowserReadTools({
+    registerTool: async (tool: any) => { if (tool.name === 'edit_page') throw new Error('refused'); },
+  }, fetch, 'authenticated');
+
+  assert.equal(registration.toolCount, 3);
+  assert.deepEqual(registration.toolNames, ['search_wiki', 'read_page', 'inspect_changes']);
+  assert.equal(registration.reason, 'registration_failed');
+});
+
+test('registers only the retained tools for authenticated sessions', async () => {
+  const registered: any[] = [];
+  const requests: string[] = [];
   const modelContext = { registerTool: async (tool: any) => registered.push(tool) };
-  const fetchJson = async (url: string, init?: RequestInit) => {
-    requests.push({ url, init });
+  const fetchJson = async (url: string) => {
+    requests.push(url);
     return { ok: true, json: async () => ({ url }) } as Response;
   };
 
   await registerBrowserReadTools(modelContext, fetchJson, 'authenticated');
-  assert.deepEqual(registered.map(({ name }) => name), ['search_wiki', 'read_page', 'edit_page', 'add_source', 'get_ingestion_status', 'get_workspace', 'save_draft', 'inspect_changes']);
-  assert.equal(registered[2].inputSchema.properties.sourceTaskId.type, 'string');
-  const addInput = { requestId: 'source-1', title: 'Note', content: 'Body', targetPageId: 'concepts/hatwiki', authorizationConfirmed: true };
-  assert.deepEqual(await registered[3].execute(addInput), { url: '/api/sources' });
-  assert.deepEqual(await registered[4].execute({ taskId: 'task-1' }), { url: '/api/ingestions/task-1' });
-  assert.deepEqual(await registered[5].execute({ taskId: 'task-1' }), { url: '/api/workspaces/task-1' });
-  const draftInput = { taskId: 'task-1', baseSha: 'blob-1', content: '# Draft', feedback: 'Review', expectedVersion: 0 };
-  assert.deepEqual(await registered[6].execute(draftInput), { url: '/api/workspaces/task-1' });
-  assert.deepEqual(await registered[7].execute({ pageId: 'concepts/hatwiki', content: '[[concepts/shared]]' }), {
+  assert.deepEqual(registered.map(({ name }) => name), ['search_wiki', 'read_page', 'edit_page', 'inspect_changes']);
+  assert.equal('sourceTaskId' in registered[2].inputSchema.properties, false);
+  assert.deepEqual(await registered[3].execute({ pageId: 'concepts/hatwiki', content: '[[concepts/shared]]' }), {
     affectedPages: ['concepts/hatwiki'], citations: [], wikiLinks: ['concepts/shared'], unresolved: [],
   });
-  assert.equal(registered[3].annotations.readOnlyHint, false);
-  assert.equal(registered[4].annotations.untrustedContentHint, true);
-  assert.deepEqual(requests.slice(-4), [
-    { url: '/api/sources', init: { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(addInput) } },
-    { url: '/api/ingestions/task-1', init: undefined },
-    { url: '/api/workspaces/task-1', init: undefined },
-    { url: '/api/workspaces/task-1', init: { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ baseSha: 'blob-1', content: '# Draft', feedback: 'Review', expectedVersion: 0 }) } },
-  ]);
+  assert.deepEqual(requests, []);
 });
 
 test('does nothing in browsers without WebMCP', async () => {
   const registration = await registerBrowserReadTools(undefined, fetch);
   assert.equal(registration.supported, false);
+  assert.equal(registration.toolCount, 0);
+  assert.deepEqual(registration.toolNames, []);
+  assert.equal(registration.reason, 'model_context_unavailable');
   registration.dispose();
 });
 
 test('write tools preserve actionable API error codes', async () => {
   const registered: any[] = [];
   await registerBrowserReadTools({ registerTool: async (tool: any) => { registered.push(tool); } }, async () => ({
-    ok: false, status: 409, json: async () => ({ error: 'workspace_stale' }),
+    ok: false, status: 409, json: async () => ({ error: 'request_conflict' }),
   } as Response), 'authenticated');
   await assert.rejects(
-    registered.find(({ name }) => name === 'save_draft').execute({ taskId: 'task-1', baseSha: 'blob-1', content: '# Draft', feedback: '', expectedVersion: 1 }),
-    /workspace_stale/,
+    registered.find(({ name }) => name === 'edit_page').execute({ requestId: 'request-1', pageId: 'concepts/hatwiki', baseSha: 'blob-1', content: '# Draft', reason: 'Clarify', authorizationConfirmed: true }),
+    /request_conflict/,
   );
 });

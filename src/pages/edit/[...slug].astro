@@ -1,22 +1,34 @@
 ---
+import { env } from 'cloudflare:workers';
 import Layout from '../../components/Layout.astro';
+import { isBranchWorkspaceEnabled } from '../../lib/branchView.ts';
+import { branchNotices } from '../../lib/coeditBar.ts';
+import { isCanonicalPageId } from '../../lib/editPageService.ts';
+import { branchEditErrorLabels } from '../../lib/editUi.ts';
 import { getLocale, t, withLocale } from '../../lib/i18n.ts';
+import { resolveSessionActor } from '../../lib/localDevMode.ts';
 import { getSiteWiki } from '../../lib/siteWiki.ts';
 
 const locale = getLocale(Astro.url);
-const page = await (await getSiteWiki()).readPage(Astro.params.slug ?? '');
+const slug = Astro.params.slug ?? '';
+const branchEnabled = isBranchWorkspaceEnabled(env as Record<string, string | undefined>, import.meta.env.DEV);
+const publicPage = await (await getSiteWiki()).readPage(slug);
+// 只存在個人分支的草稿沒有公開版；內容與 baseSha 由 /api/edit-source 從分支讀。
+const branchOnly = !publicPage && branchEnabled && isCanonicalPageId(slug)
+  && Boolean(await resolveSessionActor(Astro.request, env, import.meta.env.DEV));
+const page = publicPage ?? (branchOnly ? { pageId: slug, title: slug, revision: '—', markdown: '', sourceMarkdown: '' } : null);
 if (!page) return new Response(t(locale, 'notFound'), { status: 404 });
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+const branchErrors = branchEditErrorLabels(locale);
+const loadLatestLabel = locale === 'en' ? 'Load the latest version (keeps my text)' : '取得最新版本（保留我的稿件）';
 const loginUrl = withLocale('/auth/login', locale);
 const sourceUrl = withLocale(`/api/edit-source/${page.pageId.split('/').map(encodeURIComponent).join('/')}`, locale);
-const sourceTaskId = Astro.url.searchParams.get('sourceTask') ?? '';
 const retryErrorCopy = locale === 'en' ? {
   requestConflict: 'This edit conflicts with an earlier request. Change the content and try again.',
   requestInProgress: 'This edit is still being processed. Please wait and try again.',
-  recoveryHeadAdvanced: 'The page changed while recovering this edit. Reload and try again.',
 } : {
   requestConflict: '這次修改與先前的請求衝突，請修改內容後再試。',
   requestInProgress: '這次修改仍在處理中，請稍後再試。',
-  recoveryHeadAdvanced: '復原這次修改時頁面已更新，請重新載入後再試。',
 };
 ---
 
@@ -30,6 +42,7 @@ const retryErrorCopy = locale === 'en' ? {
     </header>
 
     <p id="edit-notice" class="notice" role="status">{t(locale, 'editLoading')}</p>
+    {branchEnabled && <p class="field-hint">{branchNotices(locale).publicWarning}</p>}
 
     <form
       id="edit-form"
@@ -50,20 +63,17 @@ const retryErrorCopy = locale === 'en' ? {
       data-error-authorization={t(locale, 'editErrorAuthorization')}
       data-error-invalid-input={t(locale, 'editErrorInvalidInput')}
       data-error-not-found={t(locale, 'editErrorNotFound')}
-      data-error-source-not-found={t(locale, 'editErrorSourceNotFound')}
-      data-error-source-mismatch={t(locale, 'editErrorSourceMismatch')}
-      data-error-source-citation={t(locale, 'editErrorSourceCitation')}
-      data-error-source-used={t(locale, 'editErrorSourceUsed')}
       data-error-request-conflict={retryErrorCopy.requestConflict}
       data-error-request-in-progress={retryErrorCopy.requestInProgress}
-      data-error-recovery-head-advanced={retryErrorCopy.recoveryHeadAdvanced}
+      data-branch-errors={JSON.stringify(branchEnabled ? branchErrors : { recovery_head_advanced: branchErrors.recovery_head_advanced })}
+      data-locale={locale}
       data-error-app-not-configured={t(locale, 'editErrorAppNotConfigured')}
       data-error-network={t(locale, 'editNetworkError')}
       data-error-unknown={t(locale, 'editErrorUnknown')}
       data-ready={t(locale, 'editReady')}
       data-read-only={t(locale, 'editReadOnly')}
       data-no-changes={t(locale, 'editNoChanges')}
-      data-pending={locale === 'en' ? 'Publishing and verifying Git and the public Wiki…' : '正在發布，並確認 Git 與公開 Wiki…'}
+      data-pending={locale === 'en' ? 'Publishing and verifying Git…' : '正在發布，並確認 Git…'}
       data-view-wiki={t(locale, 'viewWiki')}
       data-view-commit={t(locale, 'viewCommit')}
       data-change-affected={t(locale, 'changeAffected')}
@@ -73,7 +83,6 @@ const retryErrorCopy = locale === 'en' ? {
       aria-describedby="edit-form-hint"
     >
       <p id="edit-form-hint" class="form-intro">{t(locale, 'editContentHint')}</p>
-      <input name="sourceTaskId" type="hidden" value={sourceTaskId} />
       <fieldset id="edit-fields" disabled>
         <legend class="sr-only">{t(locale, 'editFormLegend')}</legend>
         <div class="field">
@@ -97,6 +106,7 @@ const retryErrorCopy = locale === 'en' ? {
         </div>
       </fieldset>
       <p id="result" class="edit-result" role="status" aria-live="polite"></p>
+      <button id="load-latest" type="button" hidden>{loadLatestLabel}</button>
       <p id="result-links" class="edit-result-links" hidden></p>
       <pre id="result-changes" class="result-changes" hidden></pre>
     </form>
@@ -104,7 +114,7 @@ const retryErrorCopy = locale === 'en' ? {
 </Layout>
 
 <script>
-  import { editDiff, editRequestForInput, editResultMessage, type EditRequestState } from '../../lib/editUi.ts';
+  import { editDiff, editRequestForInput, editResultMessage, needsLatestBase, type EditRequestState } from '../../lib/editUi.ts';
 
   const form = document.querySelector<HTMLFormElement>('#edit-form');
   const result = document.querySelector<HTMLElement>('#result');
@@ -133,14 +143,9 @@ const retryErrorCopy = locale === 'en' ? {
       authorization_required: form?.dataset.errorAuthorization || 'Publishing authorization is required',
       invalid_input: form?.dataset.errorInvalidInput || 'Invalid input',
       page_not_found: form?.dataset.errorNotFound || 'Page not found',
-      source_not_found: form?.dataset.errorSourceNotFound || 'Source task not found',
-      source_target_mismatch: form?.dataset.errorSourceMismatch || 'Source task targets another page',
-      source_citation_missing: form?.dataset.errorSourceCitation || 'Source citation is required',
-      source_already_used: form?.dataset.errorSourceUsed || 'Source task was already used',
-      source_state_conflict: form?.dataset.errorSourceUsed || 'Source task state changed',
       request_conflict: form?.dataset.errorRequestConflict || 'This edit conflicts with an earlier request. Change the content and try again.',
       request_in_progress: form?.dataset.errorRequestInProgress || 'This edit is still being processed. Please wait and try again.',
-      recovery_head_advanced: form?.dataset.errorRecoveryHeadAdvanced || 'The page changed while recovering this edit. Reload and try again.',
+      ...JSON.parse(form?.dataset.branchErrors || '{}') as Record<string, string>,
       github_app_not_configured: form?.dataset.errorAppNotConfigured || 'The GitHub App is not configured',
       network_error: form?.dataset.errorNetwork || 'Network error',
     },
@@ -154,23 +159,34 @@ const retryErrorCopy = locale === 'en' ? {
     if (submit) submit.disabled = !diff;
   };
 
-  if (form) {
-    fetch(form.dataset.sourceUrl || '')
-      .then(async (response) => ({ response, payload: await response.json() }))
-      .then(({ response, payload }) => {
-        if (!response.ok) throw new Error(payload?.error || 'source_unavailable');
-        originalContent = String(payload.content || '');
-        if (content) content.value = originalContent;
-        form.dataset.baseSha = String(payload.baseSha || '');
-        if (fields) fields.disabled = false;
-        if (notice) notice.textContent = form.dataset.ready || 'Ready to edit.';
-        if (login) login.hidden = true;
-        updatePreview();
-      })
+  const loadLatest = document.querySelector<HTMLButtonElement>('#load-latest');
+
+  /** 取得分支最新版本與 baseSha。`keepText` 時只更新比對基準，不覆蓋使用者稿件。 */
+  const loadSource = async (keepText: boolean) => {
+    if (!form) return;
+    const response = await fetch(form.dataset.sourceUrl || '');
+    const payload = await response.json() as { error?: string; content?: string; baseSha?: string; ref?: string; commitSha?: string };
+    if (!response.ok) throw new Error(payload.error || 'source_unavailable');
+    originalContent = String(payload.content || '');
+    if (content && !keepText) content.value = originalContent;
+    form.dataset.baseSha = String(payload.baseSha || '');
+    if (fields) fields.disabled = false;
+    const source = payload.ref ? ` ${payload.ref}${payload.commitSha ? `@${payload.commitSha.slice(0, 7)}` : ''}` : '';
+    if (notice) notice.textContent = `${form.dataset.ready || 'Ready to edit.'}${source}`;
+    if (login) login.hidden = true;
+    updatePreview();
+  };
+
+  loadSource(false).catch(() => {
+    if (notice) notice.textContent = form?.dataset.readOnly || 'This page is read-only.';
+  });
+  loadLatest?.addEventListener('click', () => {
+    loadSource(true)
+      .then(() => { loadLatest.hidden = true; })
       .catch(() => {
-        if (notice) notice.textContent = form.dataset.readOnly || 'This page is read-only.';
+        if (result) result.textContent = editResultMessage({ ok: false, error: 'network_error' }, labels);
       });
-  }
+  });
   content?.addEventListener('input', updatePreview);
 
   form?.addEventListener('submit', async (event) => {
@@ -187,7 +203,6 @@ const retryErrorCopy = locale === 'en' ? {
       form.dataset.baseSha,
       data.get('content'),
       data.get('reason'),
-      data.get('sourceTaskId') || '',
     ]);
     editRequest = editRequestForInput(input, editRequest, () => crypto.randomUUID());
     try {
@@ -200,14 +215,25 @@ const retryErrorCopy = locale === 'en' ? {
           baseSha: form.dataset.baseSha,
           content: data.get('content'),
           reason: data.get('reason'),
-          ...(data.get('sourceTaskId') ? { sourceTaskId: String(data.get('sourceTaskId')) } : {}),
           authorizationConfirmed: data.get('authorizationConfirmed') === 'on',
         }),
       });
-      const receipt = await response.json() as { status?: string; error?: string; pageUrl?: string; revisionUrl?: string; changes?: { affectedPages?: string[]; citations?: string[]; wikiLinks?: string[]; unresolved?: string[] } };
+      const receipt = await response.json() as { status?: string; error?: string; retryAfter?: number; pageUrl?: string; revisionUrl?: string; changes?: { affectedPages?: string[]; citations?: string[]; wikiLinks?: string[]; unresolved?: string[] } };
       if (result) {
         result.dataset.state = response.ok ? 'success' : 'error';
         result.textContent = editResultMessage({ ok: response.ok, status: receipt.status, error: receipt.error }, labels);
+      }
+      if (result && receipt.retryAfter) result.textContent += `（${receipt.retryAfter}s）`;
+      if (loadLatest) loadLatest.hidden = !needsLatestBase(receipt.error);
+      if (response.ok && receipt.status === 'pending_live') {
+        // 分支寫入不會出現在公開頁：連到「我的分支」檢視，並換成新的 baseSha 供下一次修改。
+        if (receipt.pageUrl) {
+          const pageUrl = new URL(receipt.pageUrl);
+          pageUrl.searchParams.set('view', 'mine');
+          if (form.dataset.locale === 'en') pageUrl.searchParams.set('lang', 'en');
+          receipt.pageUrl = pageUrl.toString();
+        }
+        loadSource(true).catch(() => {});
       }
       if (response.ok && resultLinks) {
         resultLinks.replaceChildren();
@@ -280,6 +306,8 @@ const retryErrorCopy = locale === 'en' ? {
   .edit-result[data-state="error"] { color:#b42318; }
   .edit-result-links { display:flex; flex-wrap:wrap; gap:14px; margin:0; }
   .edit-result-links[hidden] { display:none; }
+  #load-latest { justify-self:start; min-height:40px; padding:8px 12px; border:1px solid var(--accent); background:transparent; color:var(--accent); font:inherit; cursor:pointer; }
+  #load-latest[hidden] { display:none; }
   .result-changes { margin:0; padding:14px; border:2px solid var(--line); background:var(--bg); white-space:pre-wrap; overflow-wrap:anywhere; }
   .result-changes[hidden] { display:none; }
   .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }

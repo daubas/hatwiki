@@ -67,6 +67,7 @@ test('searchWiki caps results and returns short snippets', async () => {
           pageId: `topics/${index}`,
           title: `Topic ${index}`,
           markdown: `A searchable comet page with supporting detail ${'x'.repeat(300)}.`,
+          status: 'stable',
         })),
       };
     },

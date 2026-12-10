@@ -1,0 +1,59 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../components/Layout.astro';
+import { readBranchDiff, type BranchDiff } from '../lib/branchApi.ts';
+import { isBranchWorkspaceEnabled } from '../lib/branchView.ts';
+import { branchBarState, branchNotices, wikiViewHref } from '../lib/coeditBar.ts';
+import { ApiError } from '../lib/httpErrors.ts';
+import { getLocale, withLocale } from '../lib/i18n.ts';
+import { resolveSessionActor } from '../lib/localDevMode.ts';
+import { createWikiServerContext, type WikiServerEnv } from '../lib/serverRepository.ts';
+
+const locale = getLocale(Astro.url);
+const english = locale === 'en';
+const actor = await resolveSessionActor(Astro.request, env, import.meta.env.DEV);
+const enabled = isBranchWorkspaceEnabled(env as Record<string, string | undefined>, import.meta.env.DEV);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Vary', 'Cookie');
+
+let diff: BranchDiff | null = null;
+let errorCode = '';
+if (actor && enabled) {
+  try {
+    diff = await readBranchDiff(await createWikiServerContext(env as WikiServerEnv, Astro.request, actor, import.meta.env.DEV));
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    errorCode = error.code;
+    Astro.response.status = error.status;
+  }
+}
+const state = branchBarState(diff);
+const notices = branchNotices(locale);
+const title = english ? 'My branch' : '我的分支';
+---
+
+<Layout title={title} branchView="mine">
+  <h1>{title}</h1>
+  {!actor && <p><a href={withLocale('/auth/login', locale)}>{english ? 'Sign in with GitHub to see your branch.' : '登入 GitHub 後查看個人分支。'}</a></p>}
+  {actor && !enabled && <p>{english ? 'Contributor branches are not enabled on this site.' : '本站未啟用個人分支模式。'}</p>}
+  {errorCode && <p role="alert">{english ? 'Could not read your branch: ' : '讀不到個人分支：'}<code>{errorCode}</code></p>}
+  {diff && <>
+    <p><code>{diff.head.ref}</code> {diff.head.exists
+      ? (english ? `is ${diff.aheadBy} ahead and ${diff.behindBy} behind` : `領先 ${diff.aheadBy}、落後 ${diff.behindBy}`)
+      : (english ? 'does not exist yet; it is created on your first save. Compared with' : '尚未建立，第一次送出時自動建立。比對基準')} <code>{diff.base.ref}</code></p>
+    <p class="meta">{notices.publicWarning}</p>
+    <p class="meta">{notices.syncAfterMerge}</p>
+    {state?.pullRequestUrl && <p><a href={state.pullRequestUrl} target="_blank" rel="noopener noreferrer">{notices.openPullRequest} ↗</a></p>}
+    <p><a href={withLocale('/new-draft', locale)}>{english ? '+ New draft' : '＋ 新建草稿'}</a></p>
+    <h2 id="changes">{english ? 'Changed pages' : '有變更的頁面'}</h2>
+    {diff.files.length === 0 ? <p>{english ? 'No page changes.' : '沒有頁面變更。'}</p> : <ul>
+      {diff.files.map((file) => <li>
+        <code>{file.path}</code> <span class="meta">{file.status} +{file.additions} −{file.deletions}</span>
+        {file.pageId && <>
+          {file.status !== 'removed' && <> · <a href={wikiViewHref(file.pageId, 'mine', locale)}>{english ? 'view' : '檢視'}</a></>}
+          {' · '}<a href={wikiViewHref(file.pageId, 'diff', locale)}>{english ? 'diff' : '比對'}</a>
+        </>}
+      </li>)}
+    </ul>}
+  </>}
+</Layout>

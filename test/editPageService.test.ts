@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createEditPageService } from '../src/lib/editPageService.ts';
 import { StalePageError } from '../src/lib/editContracts.ts';
 
-test('commits only after GitHub readback and the public projection confirm the same revision', async () => {
+test('commits only after GitHub readback confirms the same bytes', async () => {
   const calls: string[] = [];
   const commits: Array<Record<string, string>> = [];
   const receipts: Array<Record<string, string>> = [];
@@ -37,12 +37,6 @@ test('commits only after GitHub readback and the public projection confirm the s
         receipts.push(receipt as Record<string, string>);
       },
     },
-    publisher: {
-      publish: async ({ revision }) => {
-        calls.push(`publish:${revision}`);
-        return { revision };
-      },
-    },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 
@@ -64,7 +58,6 @@ test('commits only after GitHub readback and the public projection confirm the s
     'read:guides/overview:head',
     'commit:guides/overview',
     'read:guides/overview:commit-123',
-    'publish:commit-123',
     'receipt.put:committed',
   ]);
   assert.deepEqual(commits, [{
@@ -97,7 +90,6 @@ test('rejects malformed edit input before reading receipts or the repository', a
       },
       put: async () => {},
     },
-    publisher: { publish: async (revision) => ({ revision }) },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
   const valid = {
@@ -155,7 +147,6 @@ test('rejects an invalid actor before reading receipts', async () => {
       },
       put: async () => {},
     },
-    publisher: { publish: async (revision) => ({ revision }) },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
   const input = {
@@ -209,12 +200,6 @@ test('routes an exactly protected path to a stored approval receipt without writ
         stored.push(receipt as Record<string, string>);
       },
     },
-    publisher: {
-      publish: async () => {
-        calls.push('publisher.publish');
-        return { revision: 'unused' };
-      },
-    },
     policy: { protectedPaths: ['system'], largeEditThreshold: 1000 },
   });
 
@@ -262,12 +247,6 @@ test('routes a path under a trailing /** protected prefix to approval', async ()
         calls.push(`receipt.put:${receipt.status}`);
       },
     },
-    publisher: {
-      publish: async () => {
-        calls.push('publisher.publish');
-        return { revision: 'unused' };
-      },
-    },
     policy: { protectedPaths: ['policies/**'], largeEditThreshold: 1000 },
   });
 
@@ -312,12 +291,6 @@ test('routes a UTF-8 large edit to approval without committing', async () => {
       },
       put: async (receipt) => {
         calls.push(`receipt.put:${receipt.status}`);
-      },
-    },
-    publisher: {
-      publish: async () => {
-        calls.push('publisher.publish');
-        return { revision: 'unused' };
       },
     },
     policy: { protectedPaths: [], largeEditThreshold: 2 },
@@ -368,12 +341,6 @@ test('saves a stale edit as a conflict candidate instead of committing it', asyn
       put: async (receipt) => {
         calls.push(`receipt.put:${receipt.status}`);
         stored.push(receipt as Record<string, string>);
-      },
-    },
-    publisher: {
-      publish: async () => {
-        calls.push('publisher.publish');
-        return { revision: 'unused' };
       },
     },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
@@ -451,12 +418,6 @@ test('returns the original receipt on a retry without touching any writer', asyn
         calls.push('receipt.put');
       },
     },
-    publisher: {
-      publish: async () => {
-        calls.push('publisher.publish');
-        return { revision: 'unused' };
-      },
-    },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 
@@ -479,7 +440,6 @@ test('rejects a reused request id whose owner or edit payload differs', async ()
   const service = createEditPageService({
     repository: { readPage: async () => null, findRequestRevision: async () => null, commitPage: async () => ({ revision: 'unused' }), saveCandidate: async () => ({ revision: 'unused' }) },
     receipts: { get: async () => ({ requestId: 'same-id', status: 'committed', revision: 'old', actorUserId: 99, pageId: 'guides/overview', inputSha256: 'wrong' }), claim: async () => ({ status: 'claimed' as const, token: 'lease' }), put: async () => {} },
-    publisher: { publish: async () => ({ revision: 'unused' }) },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
   await assert.rejects(service.edit(
@@ -492,7 +452,6 @@ test('does not overlap a request whose D1 lease is still active', async () => {
   const service = createEditPageService({
     repository: { readPage: async () => null, findRequestRevision: async () => null, commitPage: async () => ({ revision: 'unused' }), saveCandidate: async () => ({ revision: 'unused' }) },
     receipts: { get: async () => null, claim: async () => ({ status: 'in_progress' as const }), put: async () => {} },
-    publisher: { publish: async () => ({ revision: 'unused' }) },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
   await assert.rejects(service.edit(
@@ -501,7 +460,7 @@ test('does not overlap a request whose D1 lease is still active', async () => {
   ), /request_in_progress/);
 });
 
-test('does not complete or publish when the committed revision reads back different bytes', async () => {
+test('does not complete when the committed revision reads back different bytes', async () => {
   const calls: string[] = [];
   const service = createEditPageService({
     repository: {
@@ -531,12 +490,6 @@ test('does not complete or publish when the committed revision reads back differ
         calls.push('receipt.put');
       },
     },
-    publisher: {
-      publish: async () => {
-        calls.push('publisher.publish');
-        return { revision: 'unused' };
-      },
-    },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 
@@ -559,66 +512,6 @@ test('does not complete or publish when the committed revision reads back differ
     'repository.read:head',
     'repository.commit',
     'repository.read:commit-123',
-  ]);
-});
-
-test('does not store a committed receipt when the publisher reports another revision', async () => {
-  const calls: string[] = [];
-  const service = createEditPageService({
-    repository: {
-      readPage: async (_pageId, ref) => {
-        calls.push(`repository.read:${ref ?? 'head'}`);
-        return { sha: ref ? 'blob-after' : 'blob-before', content: 'Updated note' };
-      },
-      findRequestRevision: async () => null,
-      commitPage: async () => {
-        calls.push('repository.commit');
-        return { revision: 'commit-123' };
-      },
-      saveCandidate: async () => {
-        calls.push('repository.candidate');
-        return { revision: 'unused' };
-      },
-    },
-    receipts: {
-      claim: async () => ({ status: 'claimed' as const, token: 'lease' }),
-      get: async () => {
-        calls.push('receipt.get');
-        return null;
-      },
-      put: async () => {
-        calls.push('receipt.put');
-      },
-    },
-    publisher: {
-      publish: async ({ revision }) => {
-        calls.push(`publisher.publish:${revision}`);
-        return { revision: 'commit-other' };
-      },
-    },
-    policy: { protectedPaths: [], largeEditThreshold: 1000 },
-  });
-
-  await assert.rejects(
-    service.edit(
-      { userId: 7, login: 'octo' },
-      {
-        requestId: 'request-publisher-mismatch',
-        pageId: 'guides/overview',
-        baseSha: 'blob-before',
-        content: 'Updated note',
-        reason: 'Clarify the note',
-      },
-    ),
-    /publisher_mismatch/,
-  );
-
-  assert.deepEqual(calls, [
-    'receipt.get',
-    'repository.read:head',
-    'repository.commit',
-    'repository.read:commit-123',
-    'publisher.publish:commit-123',
   ]);
 });
 
@@ -655,12 +548,6 @@ test('recovers a Git-written page revision before attempting a new write', async
         stored.push(receipt as Record<string, string>);
       },
     },
-    publisher: {
-      publish: async ({ revision }) => {
-        calls.push(`publisher.publish:${revision}`);
-        return { revision };
-      },
-    },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 
@@ -685,7 +572,6 @@ test('recovers a Git-written page revision before attempting a new write', async
     'repository.find:guides/overview:request-recovered-page',
     'repository.read:guides/overview:commit-recovered',
     'repository.read:guides/overview:head',
-    'publisher.publish:commit-recovered',
     'receipt.put:committed',
   ]);
   assert.deepEqual(stored, [{
@@ -713,12 +599,6 @@ test('does not acknowledge a recovered revision after the page has advanced', as
       claim: async () => ({ status: 'claimed' as const, token: 'lease' }),
       get: async () => null,
       put: async ({ status }) => { calls.push(`receipt.put:${status}`); },
-    },
-    publisher: {
-      publish: async () => {
-        calls.push('publisher.publish');
-        return { revision: 'unexpected' };
-      },
     },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
@@ -764,12 +644,6 @@ test('recovers a Git-written candidate as a conflict without another write', asy
       put: async (receipt) => {
         calls.push(`receipt.put:${receipt.status}`);
         stored.push(receipt as Record<string, string>);
-      },
-    },
-    publisher: {
-      publish: async () => {
-        calls.push('publisher.publish');
-        return { revision: 'unexpected' };
       },
     },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
@@ -823,7 +697,6 @@ test('preserves an edit as a candidate when Git detects a stale-write race', asy
       get: async () => null,
       put: async ({ status }) => { calls.push(`receipt:${status}`); },
     },
-    publisher: { publish: async ({ revision }) => ({ revision }) },
     policy: { protectedPaths: [], largeEditThreshold: 1000 },
   });
 

@@ -7,7 +7,6 @@ export interface UiMessages {
   metaDescription: string;
   wiki: string;
   graph: string;
-  addSource: string;
   login: string;
   logout: string;
   signedInAs: string;
@@ -27,15 +26,6 @@ export interface UiMessages {
   wikiResultCount: string;
   wikiContents: string;
   wikiRelated: string;
-  pageVersions: string;
-  pageVersionsHint: string;
-  pagePrimaryVersion: string;
-  pageOtherVersion: string;
-  pageSelectedVersion: string;
-  pageViewDiff: string;
-  pageVariantViews: string;
-  pageVariantEndorsements: string;
-  pageVariantDisagreements: string;
   wikiPageId: string;
   homeMapOverline: string;
   homeMapTitle: string;
@@ -105,11 +95,8 @@ export interface UiMessages {
   editErrorAuthorization: string;
   editErrorInvalidInput: string;
   editErrorNotFound: string;
-  editErrorSourceNotFound: string;
-  editErrorSourceMismatch: string;
-  editErrorSourceCitation: string;
-  editErrorSourceUsed: string;
   editErrorAppNotConfigured: string;
+  editErrorForkRequired: string;
   editErrorUnknown: string;
   editNetworkError: string;
   sources: string;
@@ -121,8 +108,6 @@ export interface UiMessages {
   draftWarning: string;
   staleWarning: string;
   draftBadge: string;
-  showDrafts: string;
-  hideDrafts: string;
   authAppNotConfigured: string;
   authInvalidLogin: string;
   authLoginFailed: string;
@@ -133,7 +118,6 @@ export const ui: Record<Locale, UiMessages> = {
     metaDescription: '人與 Agent 共同編織的開放知識庫。',
     wiki: 'Wiki',
     graph: '圖譜',
-    addSource: '加入資料',
     login: '登入',
     logout: '登出',
     signedInAs: '已登入',
@@ -153,15 +137,6 @@ export const ui: Record<Locale, UiMessages> = {
     wikiResultCount: '個結果',
     wikiContents: '本頁目錄',
     wikiRelated: '相關頁面',
-    pageVersions: '公開版本',
-    pageVersionsHint: '這一頁目前保留多個公開版本；你可以比較內容，再選擇想閱讀的版本。',
-    pagePrimaryVersion: '目前主版本',
-    pageOtherVersion: '其他版本',
-    pageSelectedVersion: '目前閱讀',
-    pageViewDiff: '查看與主版本的差異',
-    pageVariantViews: '查看',
-    pageVariantEndorsements: '認同',
-    pageVariantDisagreements: '不同意',
     wikiPageId: '頁面 ID',
     homeMapOverline: '即時知識地圖',
     homeMapTitle: '資料進來，關係長出來。',
@@ -223,7 +198,7 @@ export const ui: Record<Locale, UiMessages> = {
     unableToSubmit: '無法送出',
     editStatusCommitted: '已提交',
     editStatusPendingLive: '已提交候選分支，等待納入公開版本',
-    editStatusConflict: '發生衝突，已保留候選版本',
+    editStatusConflict: '發生衝突，稿件仍保留在本頁',
     editStatusApproval: '已送出，等待審核',
     editStatusUnknown: '已收到回應',
     editErrorAuthentication: '需要先登入',
@@ -231,11 +206,8 @@ export const ui: Record<Locale, UiMessages> = {
     editErrorAuthorization: '需要確認發佈權限',
     editErrorInvalidInput: '內容或欄位格式無效',
     editErrorNotFound: '找不到頁面',
-    editErrorSourceNotFound: '找不到這筆資料任務，或它不屬於目前帳號',
-    editErrorSourceMismatch: '這筆資料指定的是另一個 Wiki 頁面',
-    editErrorSourceCitation: '修改內容必須保留這筆資料的引用編號',
-    editErrorSourceUsed: '這筆資料已由另一個修改請求處理',
     editErrorAppNotConfigured: 'GitHub App 尚未設定完成',
+    editErrorForkRequired: '你的 GitHub 帳號沒有此儲存庫的寫入權限。請在 GitHub 建立 fork，從 fork 向原儲存庫送出 Pull Request',
     editErrorUnknown: '請稍後再試',
     editNetworkError: '網路連線失敗，請稍後再試',
     sources: '來源',
@@ -247,8 +219,6 @@ export const ui: Record<Locale, UiMessages> = {
     draftWarning: '草稿：未經覆核，不可當作正式做法。',
     staleWarning: '此頁已過期（stale_after：{date}），內容可能已不適用，請先確認。',
     draftBadge: '草稿',
-    showDrafts: '顯示草稿',
-    hideDrafts: '隱藏草稿',
     authAppNotConfigured: 'GitHub App 尚未設定完成',
     authInvalidLogin: '登入請求無效',
     authLoginFailed: 'GitHub 登入失敗',
@@ -257,7 +227,6 @@ export const ui: Record<Locale, UiMessages> = {
     metaDescription: 'An open knowledge base woven together by humans and agents.',
     wiki: 'Wiki',
     graph: 'Graph',
-    addSource: 'Add source',
     login: 'Log in',
     logout: 'Log out',
     signedInAs: 'Signed in',
@@ -277,15 +246,6 @@ export const ui: Record<Locale, UiMessages> = {
     wikiResultCount: 'results',
     wikiContents: 'On this page',
     wikiRelated: 'Related pages',
-    pageVersions: 'Public versions',
-    pageVersionsHint: 'This page keeps more than one public version. Compare them and choose the one you want to read.',
-    pagePrimaryVersion: 'Current primary',
-    pageOtherVersion: 'Other version',
-    pageSelectedVersion: 'Currently reading',
-    pageViewDiff: 'Compare with the primary version',
-    pageVariantViews: 'views',
-    pageVariantEndorsements: 'endorsements',
-    pageVariantDisagreements: 'disagreements',
     wikiPageId: 'Page ID',
     homeMapOverline: 'LIVE KNOWLEDGE MAP',
     homeMapTitle: 'Add knowledge. Watch connections grow.',
@@ -347,7 +307,7 @@ export const ui: Record<Locale, UiMessages> = {
     unableToSubmit: 'Unable to submit',
     editStatusCommitted: 'Committed',
     editStatusPendingLive: 'Saved to a contributor branch; awaiting the public version',
-    editStatusConflict: 'Conflict saved as a candidate version',
+    editStatusConflict: 'Conflict; your text is still on this page',
     editStatusApproval: 'Submitted for review',
     editStatusUnknown: 'Response received',
     editErrorAuthentication: 'Sign-in required',
@@ -355,11 +315,8 @@ export const ui: Record<Locale, UiMessages> = {
     editErrorAuthorization: 'Publishing authorization is required',
     editErrorInvalidInput: 'Invalid input',
     editErrorNotFound: 'Page not found',
-    editErrorSourceNotFound: 'This source task was not found or belongs to another account',
-    editErrorSourceMismatch: 'This source task targets another Wiki page',
-    editErrorSourceCitation: 'The edit must include this source task’s citation ID',
-    editErrorSourceUsed: 'Another edit request already used this source task',
     editErrorAppNotConfigured: 'The GitHub App is not configured',
+    editErrorForkRequired: 'Your GitHub account lacks write access to this repository. Fork it on GitHub and open a pull request from your fork to the original repository',
     editErrorUnknown: 'Please try again later',
     editNetworkError: 'Network error. Please try again later.',
     sources: 'Sources',
@@ -371,8 +328,6 @@ export const ui: Record<Locale, UiMessages> = {
     draftWarning: 'Draft: not reviewed. Do not treat as an official practice.',
     staleWarning: 'This page is stale (stale_after: {date}). Its content may no longer apply; verify before relying on it.',
     draftBadge: 'Draft',
-    showDrafts: 'Show drafts',
-    hideDrafts: 'Hide drafts',
     authAppNotConfigured: 'The GitHub App is not configured',
     authInvalidLogin: 'Invalid login request',
     authLoginFailed: 'GitHub login failed',

@@ -179,7 +179,7 @@ test('creates a repository-scoped installation token with an App JWT', async () 
       'User-Agent': 'HatWiki-WebMCP',
       'X-GitHub-Api-Version': '2022-11-28',
     },
-    body: JSON.stringify({ repository_ids: [1234], permissions: { contents: 'write' } }),
+    body: JSON.stringify({ repository_ids: [1234], permissions: { contents: 'write', metadata: 'read' } }),
     redirect: 'manual',
   });
   const authorization = (calls[0].init.headers as Record<string, string>).Authorization;

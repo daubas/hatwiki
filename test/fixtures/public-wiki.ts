@@ -29,6 +29,7 @@ const snapshot: PublicSnapshot = {
       pageId: 'topics/unique',
       title: 'Unique topic',
       markdown: '# Unique topic\n\nA comet makes this page searchable.',
+      status: 'stable',
     },
     {
       pageId: 'notes/reviewer',

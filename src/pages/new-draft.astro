@@ -1,0 +1,152 @@
+---
+import { env } from 'cloudflare:workers';
+import Layout from '../components/Layout.astro';
+import { isBranchWorkspaceEnabled } from '../lib/branchView.ts';
+import { branchNotices } from '../lib/coeditBar.ts';
+import { branchEditErrorLabels } from '../lib/editUi.ts';
+import { getLocale, t, withLocale } from '../lib/i18n.ts';
+import { resolveSessionActor } from '../lib/localDevMode.ts';
+import { DRAFT_PAGE_DIRECTORIES, newDraftTemplate } from '../lib/newDraft.ts';
+
+const locale = getLocale(Astro.url);
+const english = locale === 'en';
+const actor = await resolveSessionActor(Astro.request, env, import.meta.env.DEV);
+const enabled = isBranchWorkspaceEnabled(env as Record<string, string | undefined>, import.meta.env.DEV);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Vary', 'Cookie');
+const title = english ? 'New draft page' : '新建草稿頁';
+const errors = {
+  ...branchEditErrorLabels(locale),
+  authentication_required: t(locale, 'editErrorAuthentication'),
+  authorization_required: t(locale, 'editErrorAuthorization'),
+  invalid_input: t(locale, 'editErrorInvalidInput'),
+  github_app_not_configured: t(locale, 'editErrorAppNotConfigured'),
+  network_error: t(locale, 'editNetworkError'),
+};
+---
+
+<Layout title={title} branchView="mine">
+  <h1>{title}</h1>
+  {!actor && <p><a href={withLocale('/auth/login', locale)}>{t(locale, 'signInFirst')}</a></p>}
+  {actor && !enabled && <p>{english ? 'Contributor branches are not enabled on this site.' : '本站未啟用個人分支模式。'}</p>}
+  {actor && enabled && <form
+    id="new-draft-form"
+    class="draft-form"
+    data-locale={locale}
+    data-errors={JSON.stringify(errors)}
+    data-unknown={t(locale, 'editErrorUnknown')}
+    data-saved={english ? 'Saved to your branch.' : '已存到個人分支。'}
+    data-view={english ? 'View the draft on my branch' : '在我的分支檢視這篇草稿'}
+    data-pending={english ? 'Saving…' : '送出中…'}
+  >
+    <p class="warning">{branchNotices(locale).publicWarning}</p>
+    <label>{english ? 'Directory' : '目錄'}
+      <select name="directory">{DRAFT_PAGE_DIRECTORIES.map((directory) => <option value={directory}>{directory}/</option>)}</select>
+    </label>
+    <label>{english ? 'File name (lowercase letters, digits, hyphens)' : '檔名（小寫英數與連字號）'}
+      <input name="slug" required placeholder="retention-after-rewatch" autocomplete="off" />
+    </label>
+    <label>{english ? 'Title' : '標題'}
+      <input name="title" required maxlength="120" />
+    </label>
+    <label>{t(locale, 'editContent')}
+      <textarea name="content" rows="20" required>{newDraftTemplate('questions', '')}</textarea>
+    </label>
+    <label>{t(locale, 'changeSummary')}
+      <input name="reason" required maxlength="160" />
+    </label>
+    <label class="confirmation"><input name="authorizationConfirmed" type="checkbox" required /> <span>{t(locale, 'publishAuthorization')}</span></label>
+    <button type="submit">{english ? 'Create draft on my branch' : '在我的分支建立草稿'}</button>
+    <p id="draft-result" role="status" aria-live="polite"></p>
+    <a id="draft-link" hidden></a>
+  </form>}
+</Layout>
+
+<script>
+  import { wikiViewHref } from '../lib/coeditBar.ts';
+  import { editRequestForInput, type EditRequestState } from '../lib/editUi.ts';
+  import { NEW_PAGE_BASE_SHA, newDraftPageId, newDraftProblem, newDraftTemplate, type DraftDirectory } from '../lib/newDraft.ts';
+
+  const form = document.querySelector<HTMLFormElement>('#new-draft-form');
+  if (form) {
+    const field = <T extends HTMLElement>(name: string) => form.elements.namedItem(name) as unknown as T;
+    const directory = field<HTMLSelectElement>('directory');
+    const slug = field<HTMLInputElement>('slug');
+    const title = field<HTMLInputElement>('title');
+    const content = field<HTMLTextAreaElement>('content');
+    const result = form.querySelector<HTMLElement>('#draft-result')!;
+    const link = form.querySelector<HTMLAnchorElement>('#draft-link')!;
+    const submit = form.querySelector<HTMLButtonElement>('button[type="submit"]')!;
+    const errors = JSON.parse(form.dataset.errors || '{}') as Record<string, string>;
+    const message = (code: string) => errors[code] ?? `${form.dataset.unknown}（${code}）`;
+    let template = content.value;
+    let editRequest: EditRequestState | undefined;
+
+    // 使用者改過內容後就不再覆蓋。
+    const refreshTemplate = () => {
+      if (content.value !== template) return;
+      template = newDraftTemplate(directory.value as DraftDirectory, title.value);
+      content.value = template;
+    };
+    directory.addEventListener('change', refreshTemplate);
+    title.addEventListener('input', refreshTemplate);
+
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const pageId = newDraftPageId(directory.value, slug.value);
+      const problem = newDraftProblem(pageId, content.value);
+      if (problem) {
+        result.textContent = message(problem);
+        return;
+      }
+      const reason = field<HTMLInputElement>('reason').value;
+      editRequest = editRequestForInput(JSON.stringify([pageId, content.value, reason]), editRequest, () => crypto.randomUUID());
+      submit.disabled = true;
+      link.hidden = true;
+      result.textContent = form.dataset.pending || '';
+      try {
+        const response = await fetch('/api/edit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            requestId: editRequest.requestId,
+            pageId,
+            baseSha: NEW_PAGE_BASE_SHA,
+            content: content.value,
+            reason,
+            authorizationConfirmed: field<HTMLInputElement>('authorizationConfirmed').checked,
+          }),
+        });
+        const receipt = await response.json() as { status?: string; error?: string; retryAfter?: number };
+        if (response.ok && receipt.status === 'pending_live') {
+          result.textContent = form.dataset.saved || '';
+          link.href = wikiViewHref(pageId, 'mine', form.dataset.locale === 'en' ? 'en' : 'zh-Hant');
+          link.textContent = form.dataset.view || '';
+          link.hidden = false;
+          return;
+        }
+        // 失敗一律保留欄位內容；401 也不導頁，避免稿件遺失。
+        const code = receipt.error ?? receipt.status ?? 'unknown';
+        result.textContent = receipt.retryAfter ? `${message(code)}（${receipt.retryAfter}s）` : message(code);
+        submit.disabled = false;
+      } catch {
+        result.textContent = message('network_error');
+        submit.disabled = false;
+      }
+    });
+    form.addEventListener('input', () => { submit.disabled = false; });
+  }
+</script>
+
+<style>
+  .draft-form { display:grid; gap:16px; min-width:0; }
+  label { display:grid; gap:6px; font-size:.86rem; font-weight:700; }
+  input, select, textarea { min-width:0; width:100%; padding:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; font-weight:400; }
+  textarea { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; line-height:1.55; resize:vertical; }
+  .confirmation { display:flex; align-items:flex-start; gap:10px; font-weight:400; }
+  .confirmation input { width:20px; height:20px; flex:none; }
+  button { justify-self:start; min-height:44px; padding:9px 15px; border:1px solid var(--line); background:var(--accent); color:var(--bg); font:inherit; font-weight:800; cursor:pointer; }
+  button:disabled { cursor:not-allowed; opacity:.55; }
+  .warning { margin:0; color:#eed08d; }
+  #draft-link[hidden] { display:none; }
+</style>

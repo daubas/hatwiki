@@ -23,6 +23,9 @@ const wiki = defineCollection({
       uri: z.string().optional(),
       title: z.string().optional(),
       author: z.string().optional(),
+      // 證據卡分公開／私人抽屜要用；schema 沒列出的欄位會被剝掉。
+      access: z.string().optional(),
+      summary: z.string().optional(),
     })).optional(),
   }).transform((data) => ({
     ...data,

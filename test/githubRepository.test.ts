@@ -223,16 +223,15 @@ test('findRequestRevision returns the first page commit with an exact request tr
   assert.equal(calls[0].init.headers && (calls[0].init.headers as Record<string, string>)['X-GitHub-Api-Version'], '2022-11-28');
 });
 
-test('findRequestRevision recovery requires the exact actor and source task trailers', async () => {
+test('findRequestRevision recovery requires the exact actor trailer and no longer uses source task trailers', async () => {
   const repository = createGitHubRepository({
     owner: 'acme', repo: 'hatwiki', branch: 'main', token: 'secret-token',
     fetcher: async () => new Response(JSON.stringify([
-      { sha: 'wrong-actor', commit: { message: 'Edit\n\nHatWiki-User-ID: 99\nHatWiki-Request-ID: request-1\nHatWiki-Source-Task: task-1' } },
-      { sha: 'missing-source', commit: { message: 'Edit\n\nHatWiki-User-ID: 7\nHatWiki-Request-ID: request-1' } },
-      { sha: 'exact', commit: { message: 'Edit\n\nHatWiki-User-ID: 7\nHatWiki-Request-ID: request-1\nHatWiki-Source-Task: task-1' } },
+      { sha: 'wrong-actor', commit: { message: 'Edit\n\nHatWiki-User-ID: 99\nHatWiki-Request-ID: request-1' } },
+      { sha: 'exact', commit: { message: 'Edit\n\nHatWiki-User-ID: 7\nHatWiki-Request-ID: request-1' } },
     ]), { status: 200 }),
   });
-  assert.deepEqual(await repository.findRequestRevision('concepts/hatwiki', 'request-1', { actorUserId: 7, sourceTaskId: 'task-1' }), { kind: 'page', revision: 'exact' });
+  assert.deepEqual(await repository.findRequestRevision('concepts/hatwiki', 'request-1', { actorUserId: 7 }), { kind: 'page', revision: 'exact' });
 });
 
 test('findRequestRevision falls back to the deterministic candidate path', async () => {
@@ -296,7 +295,7 @@ test('ensureBranch reuses an existing validated contributor branch without writi
   ]]);
 });
 
-test('ensureBranch creates a missing contributor branch from wiki-live without force', async () => {
+test('ensureBranch creates a missing contributor branch from main without force', async () => {
   const calls: Array<{ url: string; init: RequestInit }> = [];
   const baseSha = 'b'.repeat(40);
   const createdSha = 'c'.repeat(40);
@@ -311,11 +310,11 @@ test('ensureBranch creates a missing contributor branch from wiki-live without f
   });
 
   assert.deepEqual(await repository.ensureBranch({ branch: 'contrib/u-42/geo' }), {
-    branch: 'contrib/u-42/geo', sha: createdSha, created: true, baseRef: 'wiki-live',
+    branch: 'contrib/u-42/geo', sha: createdSha, created: true, baseRef: 'main',
   });
   assert.deepEqual(calls.map(({ url, init }) => [url, init.method]), [
     ['https://api.github.com/repos/acme/hatwiki/git/ref/heads/contrib%2Fu-42%2Fgeo', 'GET'],
-    ['https://api.github.com/repos/acme/hatwiki/git/ref/heads/wiki-live', 'GET'],
+    ['https://api.github.com/repos/acme/hatwiki/git/ref/heads/main', 'GET'],
     ['https://api.github.com/repos/acme/hatwiki/git/refs', 'POST'],
   ]);
   assert.deepEqual(JSON.parse(calls[2].init.body as string), {
@@ -357,27 +356,20 @@ test('ensureBranch rejects an unsafe configured public ref before contacting Git
   assert.equal(calls, 0);
 });
 
-test('ensureBranch falls back from a missing wiki-live ref to main', async () => {
-  const calls: Array<{ url: string; init: RequestInit }> = [];
-  const baseSha = 'd'.repeat(40);
+test('ensureBranch never falls back to the retired wiki-live ref', async () => {
+  const calls: string[] = [];
   const repository = createGitHubRepository({
     owner: 'acme', repo: 'hatwiki', branch: 'main', token: 'secret-token',
-    fetcher: async (url, init) => {
-      calls.push({ url, init });
-      if (calls.length < 3) return new Response('', { status: 404 });
-      if (calls.length === 3) return new Response(JSON.stringify({ object: { sha: baseSha } }), { status: 200 });
-      return new Response(JSON.stringify({ object: { sha: 'e'.repeat(40) } }), { status: 201 });
+    fetcher: async (url) => {
+      calls.push(url);
+      return new Response('', { status: 404 });
     },
   });
 
-  assert.deepEqual(await repository.ensureBranch({ branch: 'contrib/u-42/geo' }), {
-    branch: 'contrib/u-42/geo', sha: 'e'.repeat(40), created: true, baseRef: 'main',
-  });
-  assert.deepEqual(calls.map(({ url }) => url), [
+  await assert.rejects(() => repository.ensureBranch({ branch: 'contrib/u-42/geo' }), /base branch was not found/);
+  assert.deepEqual(calls, [
     'https://api.github.com/repos/acme/hatwiki/git/ref/heads/contrib%2Fu-42%2Fgeo',
-    'https://api.github.com/repos/acme/hatwiki/git/ref/heads/wiki-live',
     'https://api.github.com/repos/acme/hatwiki/git/ref/heads/main',
-    'https://api.github.com/repos/acme/hatwiki/git/refs',
   ]);
 });
 
@@ -426,4 +418,59 @@ test('ensureBranch does not include the installation token in ref errors', async
     assert.match((error as Error).message, /500/);
     return true;
   });
+});
+
+test('shares collaborator permission lookups across requests and rechecks after five minutes', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 });
+  const pending = Promise.withResolvers<Response>();
+  const actor = { userId: 42, login: 'octo' };
+  let lookups = 0;
+  const options = {
+    owner: 'acme', repo: 'cached-wiki', branch: 'main', token: 'installation-token',
+    fetcher: async (url: string, init: RequestInit) => {
+      assert.equal(url, 'https://api.github.com/repos/acme/cached-wiki/collaborators/octo/permission');
+      assert.equal(init.method, 'GET');
+      assert.equal(new Headers(init.headers).get('Authorization'), 'Bearer installation-token');
+      lookups += 1;
+      return lookups === 1 ? pending.promise : Response.json({ permission: 'read', user: { id: actor.userId } });
+    },
+  };
+  const first = createGitHubRepository(options).assertCollaboratorWrite(actor);
+  const second = createGitHubRepository(options).assertCollaboratorWrite({ ...actor, login: 'OCTO' });
+  assert.equal(lookups, 1);
+  pending.resolve(Response.json({ permission: 'write', user: { id: actor.userId } }));
+  await Promise.all([first, second]);
+  await createGitHubRepository(options).assertCollaboratorWrite(actor);
+  await assert.rejects(createGitHubRepository(options).assertCollaboratorWrite({ ...actor, userId: 54 }), /fork_required/);
+  assert.equal(lookups, 1);
+  t.mock.timers.tick(5 * 60 * 1000);
+  await assert.rejects(createGitHubRepository(options).assertCollaboratorWrite(actor), /fork_required/);
+  assert.equal(lookups, 2);
+});
+
+test('expires stalled in-flight collaborator lookup after 30s and does not delete a newer entry on late rejection', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_800_000_000_000 });
+  const firstPending = Promise.withResolvers<Response>();
+  const actor = { userId: 42, login: 'octo' };
+  let lookups = 0;
+  const options = {
+    owner: 'acme', repo: 'stalled-in-flight-wiki', branch: 'main', token: 'installation-token',
+    fetcher: async () => {
+      lookups += 1;
+      return lookups === 1 ? firstPending.promise : Response.json({ permission: 'write', user: { id: actor.userId } });
+    },
+  };
+
+  const first = createGitHubRepository(options).assertCollaboratorWrite(actor);
+  assert.equal(lookups, 1);
+
+  t.mock.timers.tick(30_000);
+  await createGitHubRepository(options).assertCollaboratorWrite(actor);
+  assert.equal(lookups, 2);
+
+  firstPending.reject(new Error('network timeout'));
+  await assert.rejects(first, /GitHub request failed/);
+
+  await createGitHubRepository(options).assertCollaboratorWrite(actor);
+  assert.equal(lookups, 2);
 });

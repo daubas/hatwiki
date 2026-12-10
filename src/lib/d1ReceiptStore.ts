@@ -1,4 +1,4 @@
-import type { EditReceipt, EditReceiptStore, StoredEditReceipt } from './editContracts.ts';
+import type { EditReceipt, EditReceiptBinding, EditReceiptStore, StoredEditReceipt } from './editContracts.ts';
 
 type D1Statement = {
   bind(...values: unknown[]): D1Statement;
@@ -66,6 +66,42 @@ export function createD1ReceiptStore(db: D1DatabaseLike): EditReceiptStore {
       if ((result.meta?.changes ?? 0) === 0) throw new Error('request_conflict');
       await db.prepare('DELETE FROM edit_claims WHERE request_id = ? AND claim_token = ?')
         .bind(receipt.requestId, claimToken).run();
+    },
+
+    async release(requestId, claimToken) {
+      await db.prepare('DELETE FROM edit_claims WHERE request_id = ? AND claim_token = ?')
+        .bind(requestId, claimToken).run();
+    },
+  };
+}
+
+/** 本機開發（HATWIKI_LOCAL_DEV=1）用的記憶體收據：不碰 D1，語義與 D1 版相同。 */
+export function createMemoryReceiptStore(): EditReceiptStore {
+  const receipts = new Map<string, StoredEditReceipt>();
+  const claims = new Map<string, { binding: EditReceiptBinding; token: string }>();
+  return {
+    async get(requestId) {
+      return receipts.get(requestId) ?? null;
+    },
+    async claim(requestId, binding) {
+      const existing = claims.get(requestId);
+      if (existing) {
+        const same = existing.binding.actorUserId === binding.actorUserId
+          && existing.binding.pageId === binding.pageId
+          && existing.binding.inputSha256 === binding.inputSha256;
+        return { status: same ? 'in_progress' : 'conflict' };
+      }
+      const token = crypto.randomUUID();
+      claims.set(requestId, { binding, token });
+      return { status: 'claimed', token };
+    },
+    async put(receipt, binding, claimToken) {
+      if (claims.get(receipt.requestId)?.token !== claimToken) throw new Error('request_conflict');
+      receipts.set(receipt.requestId, { ...receipt, ...binding });
+      claims.delete(receipt.requestId);
+    },
+    async release(id, claimToken) {
+      if (claims.get(id)?.token === claimToken) claims.delete(id);
     },
   };
 }

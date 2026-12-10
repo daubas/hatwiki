@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "hatwiki-growth-hitl",
+  "compatibility_date": "2026-09-03",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "WIKI_REPO": "daubas/growth-wiki-hitl",
+    "WIKI_REF": "main",
+    "WIKI_PUBLIC_REF": "main",
+    "WIKI_BRANCH_MODE": "contributor",
+    "WIKI_ROOT": ".",
+    "WIKI_SHOW_DRAFTS": "0"
+  },
+  "d1_databases": [{
+    "binding": "HATWIKI_STATE",
+    "database_name": "hatwiki-growth-hitl-state",
+    "database_id": "15957657-0e35-4883-bf26-8a46df2e5472",
+    "migrations_dir": "migrations"
+  }],
+  "r2_buckets": [{
+    "binding": "HATWIKI_PUBLIC",
+    "bucket_name": "hatwiki-growth-hitl-public"
+  }]
+}

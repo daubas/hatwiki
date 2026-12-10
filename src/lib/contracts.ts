@@ -4,44 +4,40 @@ export type PublicPage = {
   description?: string;
   markdown: string;
   resource?: string;
-  citations?: Array<{ id: string; resource: string; title?: string }>;
+  citations?: Array<{ id: string; resource: string; title?: string; access?: string; summary?: string }>;
   pendingCandidates?: number;
   status?: string;
   staleAfter?: string;
-  variants?: PublicVariant[];
 };
 
 export function isDraftStatus(status: string | undefined): boolean {
   return status?.trim().toLowerCase() === 'draft';
 }
 
+export function isStableStatus(status: string | undefined): boolean {
+  return status?.trim().toLowerCase() === 'stable';
+}
+
+export type DraftVisibility = { includeDrafts?: boolean };
+
+/**
+ * F9：全站一致的狀態過濾。預設（`includeDrafts` 未開）只收 `status === 'stable'` 白名單，
+ * 排除 `draft`、`deprecated` 與缺狀態頁；開啟「含草稿」時不依狀態過濾。
+ */
+export function isListedStatus(status: string | undefined, options: DraftVisibility = {}): boolean {
+  return options.includeDrafts === true || isStableStatus(status);
+}
+
+/** 解析 `?includeDrafts=` 或 `?drafts=`：只有 `1`／`true` 代表開啟，其餘（含缺值）一律關閉。 */
+export function parseIncludeDrafts(params: URLSearchParams): boolean {
+  const value = (params.get('includeDrafts') ?? params.get('drafts'))?.trim().toLowerCase();
+  return value === '1' || value === 'true';
+}
+
 // stale_after 到期（<= today，YYYY-MM-DD）只是信任訊號；無法解析的日期視為未過期。
 export function isStale(staleAfter: string | undefined, today: string = new Date().toISOString().slice(0, 10)): boolean {
   const value = staleAfter?.trim().slice(0, 10);
   return Boolean(value && /^\d{4}-\d{2}-\d{2}$/.test(value) && value <= today);
-}
-
-export type PublicVariantSupport = {
-  views: number;
-  endorsements: number;
-  disagreements: number;
-};
-
-export type PublicVariant = {
-  variantId: string;
-  revision: string;
-  title: string;
-  description?: string;
-  markdown: string;
-  support: PublicVariantSupport;
-};
-
-export type PublicVariantMetadata = Omit<PublicVariant, 'markdown'>;
-
-export function isPublicVariantSupport(value: unknown): value is PublicVariantSupport {
-  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
-  const support = value as Record<string, unknown>;
-  return ['views', 'endorsements', 'disagreements'].every((key) => Number.isSafeInteger(support[key]) && (support[key] as number) >= 0);
 }
 
 export type PublicSearchResult = {
@@ -63,10 +59,8 @@ export type LinkResolution = {
   candidates?: string[];
 };
 
-export type PageRead = Omit<PublicPage, 'variants'> & {
+export type PageRead = PublicPage & {
   revision: string;
-  selectedVariantId?: string;
-  variants?: PublicVariantMetadata[];
   links: LinkResolution[];
   linkedPages: Array<{ pageId: string; title: string }>;
   backlinks: string[];

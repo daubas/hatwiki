@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { editDiff, editRequestForInput, editResultMessage, type EditUiLabels } from '../src/lib/editUi.ts';
+import { branchEditErrorLabels, editDiff, editRequestForInput, editResultMessage, needsLatestBase, type EditUiLabels } from '../src/lib/editUi.ts';
+import { NEW_PAGE_BASE_SHA, newDraftPageId, newDraftProblem, newDraftTemplate } from '../src/lib/newDraft.ts';
 
 const labels: EditUiLabels = {
   completed: '已完成',
@@ -38,11 +39,52 @@ test('reuses an edit request id only when the submitted input is unchanged', () 
   assert.deepEqual(editRequestForInput('second', first, () => 'request-2'), { input: 'second', requestId: 'request-2' });
 });
 
-test('keeps retry errors distinct from source-task errors', () => {
-  const source = editResultMessage({ ok: false, error: 'source_already_used' }, { ...labels, error: { ...labels.error, source_already_used: '這筆資料已被使用' } });
+test('keeps retry errors distinct from the unknown-error fallback', () => {
+  const fallback = editResultMessage({ ok: false, error: 'unknown_error' }, labels);
   for (const error of ['request_conflict', 'request_in_progress', 'recovery_head_advanced']) {
-    assert.notEqual(editResultMessage({ ok: false, error }, labels), source);
+    assert.notEqual(editResultMessage({ ok: false, error }, labels), fallback);
   }
+});
+
+test('a new draft starts as status: draft in a whitelisted directory with baseSha "new"', () => {
+  assert.equal(NEW_PAGE_BASE_SHA, 'new');
+  assert.equal(newDraftPageId('questions', ' retention-test.md '), 'questions/retention-test');
+  const content = newDraftTemplate('cases', 'A "quoted" title', new Date('2026-12-04T23:59:59Z'));
+  assert.match(content, /^---\ntype: Creator Case\ntitle: "A \\"quoted\\" title"\nstatus: draft\nstale_after: "2027-03-04"\n---/);
+  assert.match(content, /Open Gaps/);
+  assert.equal(newDraftProblem('cases/first-case', content), null);
+  assert.equal(newDraftProblem('concepts/first-case', content), 'invalid_path');
+  assert.equal(newDraftProblem('cases/中文', content), 'invalid_path');
+  assert.equal(newDraftProblem('cases/first-case', content.replace('status: draft', 'status: stable')), 'status_must_be_draft');
+  assert.equal(newDraftProblem('cases/first-case', '# no frontmatter'), 'non_public_page');
+});
+
+test('all four draft templates use the KB types and a quoted UTC date 90 days later', () => {
+  const types = {
+    questions: 'Question',
+    cases: 'Creator Case',
+    platforms: 'Platform Guidance',
+    strategies: 'Strategy Evidence',
+  } as const;
+  const today = new Date('2028-01-01T00:00:00Z');
+  for (const directory of ['questions', 'cases', 'platforms', 'strategies'] as const) {
+    const content = newDraftTemplate(directory, '', today);
+    assert.ok(content.includes(`\ntype: ${types[directory]}\n`));
+    assert.match(content, /^stale_after: "2028-03-31"$/m);
+    assert.equal(newDraftProblem(`${directory}/first-page`, content), null);
+  }
+  assert.equal(today.toISOString(), '2028-01-01T00:00:00.000Z');
+});
+
+test('branch write failures have their own copy and conflicts ask for the latest base', () => {
+  for (const locale of ['zh-Hant', 'en'] as const) {
+    const errors = branchEditErrorLabels(locale);
+    for (const code of ['edit_conflict', 'recovery_head_advanced', 'github_rate_limited', 'page_exists', 'new_page_forbidden']) assert.ok(errors[code]);
+    assert.match(errors.fork_required, /GitHub.*fork.*pull request/i);
+  }
+  assert.equal(needsLatestBase('edit_conflict'), true);
+  assert.equal(needsLatestBase('recovery_head_advanced'), true);
+  assert.equal(needsLatestBase('github_rate_limited'), false);
 });
 
 test('shows only the changed line span in a minimal markdown diff', () => {
