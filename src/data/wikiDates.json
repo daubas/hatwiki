@@ -1,71 +1,1039 @@
 {
-  "latestBatchDate": "2026-10-21",
+  "latestBatchDate": "2026-11-06",
   "pageDates": {
-    "AGENTS": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/agent-director-harness-architecture": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/cinematic-camera-language-for-ai": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/color-palette-extraction-and-grading": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/h3-de-oil-and-anti-plastic": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/human-craft-imperfection-aesthetic": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/seedance-omni-reference-consistency": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/short-drama-conflict-pacing": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/short-drama-rough-cut-rhythm": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/zero-shot-voice-cloning-in-film": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "entities/minimax-h3": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-21"
-    },
-    "entities/seedance-2-5": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-21"
-    },
-    "facts/h3-hardware-and-vram-benchmarks": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "index": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-21"
+    "cases/health-tv-broadcast-graphics": {
+      "createdAt": "2026-11-05",
+      "updatedAt": "2026-11-06"
     },
     "log": {
       "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-21"
+      "updatedAt": "2026-11-06"
+    },
+    "sources/catalog": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-11-06"
+    },
+    "sources/x-cocktailpeanut-gif-h3-previz-2026-11-06": {
+      "createdAt": "2026-11-06",
+      "updatedAt": "2026-11-06"
+    },
+    "AGENTS": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-11-05"
+    },
+    "sources/youtube-code-garden-motion-showreel-2026-11-04": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-05"
+    },
+    "concepts/medical-diagram-progressive-reveal": {
+      "createdAt": "2026-11-05",
+      "updatedAt": "2026-11-05"
+    },
+    "concepts/narrative-and-warning-text-graphics": {
+      "createdAt": "2026-11-05",
+      "updatedAt": "2026-11-05"
+    },
+    "concepts/video-overlay-information-hierarchy": {
+      "createdAt": "2026-11-05",
+      "updatedAt": "2026-11-05"
+    },
+    "drafts/index": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-11-05"
+    },
+    "index": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-11-05"
+    },
+    "sources/bilibili-bv1ux411x7sx-p01-broadcast-graphics-2026-11-05": {
+      "createdAt": "2026-11-05",
+      "updatedAt": "2026-11-05"
+    },
+    "workflows/reference-video-to-graphics-package": {
+      "createdAt": "2026-11-05",
+      "updatedAt": "2026-11-05"
+    },
+    "entities/claude-motion-explainer": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-11-05"
+    },
+    "sources/youtube-aixiaowangzi-opus55-animation-production": {
+      "createdAt": "2026-11-05",
+      "updatedAt": "2026-11-05"
+    },
+    "workflows/claude-motion-explainer-pipeline": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-11-05"
+    },
+    "concepts/agent-video-sensory-qa": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "concepts/brief-to-beat-rendered-showreel": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "concepts/code-rendered-video-as-time-function": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "entities/garden-motion-showreel": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "sources/research-garden-motion-showreel-2026-11-04": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "workflows/tvc-brand-video-pipeline": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-11-04"
+    },
+    "cases/one-person-ai-content-studio-idea": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "sources/research-one-person-ai-content-business-2026-11-04": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "sources/threads-opc-ai-commercialization-2026-11-04": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "cases/argentine-ant-supercolony-war-series-idea": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "concepts/continuity-dossier-system": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-11-04"
+    },
+    "concepts/short-drama-conflict-pacing": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-11-04"
+    },
+    "sources/research-argentine-ant-supercolonies-2026-11-04": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "sources/threads-argentine-ant-war-2026-11-04": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "workflows/story-to-script-and-keyframe-breakdown-pipeline": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-11-04"
+    },
+    "comparisons/open-source-video-toolchain-11-tools": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "concepts/editing-rhythm-and-music-output": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-11-04"
+    },
+    "concepts/short-drama-rough-cut-rhythm": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-11-04"
+    },
+    "concepts/video-super-resolution": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-11-04"
+    },
+    "entities/hyperframes": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-11-04"
+    },
+    "sources/official-open-source-video-tools-2026-11-04": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "sources/threads-11-open-source-video-tools-2026-11-04": {
+      "createdAt": "2026-11-04",
+      "updatedAt": "2026-11-04"
+    },
+    "prompts/origin-cinematic-stylized-realism": {
+      "createdAt": "2026-10-30",
+      "updatedAt": "2026-11-03"
+    },
+    "sources/youtube-ricky-baba-street-fighter-origins": {
+      "createdAt": "2026-11-03",
+      "updatedAt": "2026-11-03"
+    },
+    "sources/web-costume-db-01-2026-11-02": {
+      "createdAt": "2026-11-02",
+      "updatedAt": "2026-11-02"
+    },
+    "sources/youtube-gary-chen-pstack": {
+      "createdAt": "2026-11-02",
+      "updatedAt": "2026-11-02"
+    },
+    "prompts/cinematic-lighting-and-color-tokens": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-30"
+    },
+    "prompts/cinematic-video-prompt-framework-templates": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-30"
+    },
+    "workflows/structured-screenplay-to-video-prompt-pipeline": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-30"
+    },
+    "cases/ktv-n12-production-lessons": {
+      "createdAt": "2026-10-29",
+      "updatedAt": "2026-10-29"
+    },
+    "concepts/clay-reference-video": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-29"
+    },
+    "concepts/h3-i2v-failure-modes": {
+      "createdAt": "2026-10-29",
+      "updatedAt": "2026-10-29"
+    },
+    "concepts/h3-fixed-audio-lipsync": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-29"
+    },
+    "concepts/shot-to-shot-continuity": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-29"
+    },
+    "entities/minimax-h3": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-29"
+    },
+    "prompts/codex-imagegen-first-frame-one-change-redraw": {
+      "createdAt": "2026-10-29",
+      "updatedAt": "2026-10-29"
+    },
+    "prompts/h3-i2va-locked-shot-prompt-template": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-29"
+    },
+    "prompts/visual-asset-generation-templates": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-29"
+    },
+    "sources/web-pose-db-01-2026-10-29": {
+      "createdAt": "2026-10-29",
+      "updatedAt": "2026-10-29"
+    },
+    "sources/youtube-h3-four-accelerations-LiC0G5H9Mw8-2026-10-28": {
+      "createdAt": "2026-10-28",
+      "updatedAt": "2026-10-28"
+    },
+    "concepts/h3-orbit-clay-reference": {
+      "createdAt": "2026-10-25",
+      "updatedAt": "2026-10-28"
+    },
+    "comparisons/minimax-h3-vs-seedance": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-28"
+    },
+    "comparisons/open-source-ai-drama-pipelines": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-28"
+    },
+    "concepts/agentic-novel2video-architecture": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-28"
+    },
+    "concepts/ai-long-form-novel-writing": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-28"
+    },
+    "concepts/gacha-regeneration": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-28"
+    },
+    "entities/seedance-2-5": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-28"
+    },
+    "facts/minimax-h3-generation-time": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-28"
+    },
+    "facts/minimax-h3-pricing": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-28"
+    },
+    "facts/minimax-h3-vram-requirements": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-28"
+    },
+    "workflows/ai-short-drama-course-pipeline": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-28"
+    },
+    "workflows/blender-3d-previz-and-commercial-film-pipeline": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-28"
+    },
+    "workflows/infinite-canvas-and-timeline-production-pipeline": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-28"
+    },
+    "concepts/establishing-and-empty-shots": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/first-last-frame-mode": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-aipro-ai-shot-consistency-sequence-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-aipro-building-a-scene-coverage-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-bilibili-vision-builder-storyboard-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-comfyui-minimax-h3-native-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-minimax-h3-prompt-guide-gaps-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-next-scene-qwen-image-lora-2509-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-qwen-edit-2509-multiple-angles-dx8152-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-qwen-image-edit-2511-multiple-angles-lora-fal-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-reddit-clown-anchoring-inbetween-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-reddit-h3-longtake-nocuts-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-reddit-kling-start-end-frame-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-wikipedia-continuity-editing-rules-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-xiaohongshu-character-anchor-6a0d50e2-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "sources/web-zhihu-seedance-short-drama-consistency-2026-10-27": {
+      "createdAt": "2026-10-27",
+      "updatedAt": "2026-10-27"
+    },
+    "comparisons/multi-model-video-generation-selection": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/action-combat-vs-drama-scene-direction": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/agent-director-harness-architecture": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/agent-team-division-of-labor": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/camera-control-and-movement": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/character-asset-binding-and-staging": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/character-position-lock": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/character-turnaround-sheet": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/cinematic-camera-language-for-ai": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/cinematic-prompt-visual-control-principles": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/claude-skill-writing-workflow": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/color-palette-extraction-and-grading": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/deepseek-writing-pitfalls": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/drama-tension-and-performance-control": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/h3-semantic-bridge-and-spatial-marker-control": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/human-craft-imperfection-aesthetic": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/image-audio-reference-mode": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/original-face-and-character-design": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/storyboard-director-thinking": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/structured-prompt-framework-for-writing": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/video-prompt-structure": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/zero-shot-voice-cloning-in-film": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "facts/h3-hardware-and-vram-benchmarks": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "facts/minimax-h3-keeper-rate": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-27"
     },
     "prompts/camera-motion-prompt-matrix": {
       "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "prompts/video-node-multi-clip-prompt-setup": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/act-by-act-scene-generation-pipeline": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/claude-mcp-autonomous-video-production-pipeline": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/comic-webtoon-ip-adaptation-pipeline": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/davinci-ai-editing-and-sfx-sync": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/multi-agent-screenplay-to-storyboard-dispatch": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/seedance-2-0-beginner-filmmaking-workflow": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/seedance-storyboard-agent-team-harness": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/traditional-film-pipeline-for-ai-drama": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/virtual-actor-asset-library-and-edge-inference-pipeline": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-27"
+    },
+    "concepts/youtube-shorts-metadata-no-spoilers": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/h3-comfyui-all-in-one-workflow": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-27"
+    },
+    "workflows/novel-to-short-drama-script-adaptation": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-27"
+    },
+    "cases/case-nyc-day-pov-seedance": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/ai-drama-market-claim-boundaries": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/audio-duration-lock-time-stretching": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/close-up-without-scene-reference": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/contact-sheet-review-loop": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/emotion-curve-and-ai-writing-instructions": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/font-subsetting-video-rendering": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/h3-acceleration-lora": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/h3-de-oil-and-anti-plastic": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/h3-official-prompt-format": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/novel-to-short-drama-adaptation": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/prop-asset-design": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/scene-design-principles": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/script-writing-by-ai-chat": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/seedance-omni-reference-consistency": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/semantic-bridge-causal-chain": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/three-act-beats-script": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/three-color-motion-palette": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/uncensored-models-and-content-moderation": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/voice-cloning-tts": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "concepts/wenxi-wuxi-generation-strategy": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "entities/comfyui": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-24"
+    },
+    "entities/jimeng": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "entities/kling": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "entities/libtv": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "entities/nano-banana": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-24"
+    },
+    "entities/qwen-image": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-24"
+    },
+    "facts/claude-motion-explainer-hardware-specs": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "prompts/anti-ai-skin-matte-snippet": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-24"
+    },
+    "prompts/pov-camera-ownership-prompt-template": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-24"
+    },
+    "prompts/voicedesign-voice-description-prompt": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/ai-short-drama-screenwriter-skill-workflow": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/ai-short-drama-sound-and-music-assembly": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/blocking-and-gray-model-staging": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/codex-video-editing-plugin-harness": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/h3-two-step-high-dynamic-generation": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/opus-5-5-autonomous-director-workflow": {
+      "createdAt": "2026-10-16",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/product-placement-and-swap": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/seedance-infinite-canvas-spatial-layout": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/seedance-storyboarder-agent-pipeline": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-24"
+    },
+    "workflows/virtual-actor-agent-storyboard": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-24"
+    },
+    "sources/web-izotope-audio-ducking-2026-10-22": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/web-izotope-audio-post-production-workflows-2026-10-22": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/web-spitfire-the-sound-of-cinema-2026-10-22": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/github-ai-drama-pound": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/threads-andrew-hsu47-redfruit-ai-comic-drama": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/threads-ujaylin-ai-drama-market": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-yuziyue-qwen-image21-turbo-comfyui-workflows": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-cinematic-02-story-to-script": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-p04-keyframes-part1": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-p05-keyframes-part2": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-p06-keyframes-part3": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-script-story-to-script-1": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-script-story-to-script-2": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-script-story-to-script-3": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-storyboard-director-thinking": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-video-node-prompt-setup": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-wenxi-wuxi-directing-theory": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-wenxi-wuxi-workflow-usage": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/facebook-lingtelee-claude-mcp-ai-video-workflow": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-achen-opus55-3d-commercial-seedance": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-ai-interview-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-ai-translation-benchmark-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-chengshu-h3-uncensored-live-action": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-chengshu-llamacpp-deepseek-uncensored": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-claude-code-24h-agent-team-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-claude-code-memory-recorder-agent": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-claude-code-subagent-intro-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-claude-short-video-script": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-codex-seedance-film-harness": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-cursor-mcp-blender-3d": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-cursor-product-prototype-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-deepseek-harness-plugin-dev": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-deepseek-r1-pitfalls": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-deepseek-v3-vs-claude-screenwriting": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-grok2-api-setup-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-jinyuze-ai-screenwriting-script-production-seedance": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-jinyuze-traditional-film-industry-pipeline-for-ai-filmmaking": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-long-novel-context-continuity": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-mv-3day-solo-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-nano-banana-storyboard-consistency": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-novel-writing-prompt-framework-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-prompt-still-matters": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-seedance-storyboard-agent-team": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-seedance-storyboarder-3": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-t8star-aix-virtual-actor-agent": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-t8star-bernini-director-lightx2v": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-t8star-freevideo-8gb-mac": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-t8star-h3-30s-seedance-rival": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-t8star-h3-multi-bridge-v23": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-t8star-h3-semantic-bridge": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-t8star-h3-spatial-marker-control": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-team-agent-skill-package-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-wechat-miniprogram-cursor-unrelated": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/youtube-xiaotianfotos-video-visual-search-plugin": {
+      "createdAt": "2026-10-19",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/github-huobao-drama": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/github-jellyfish": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/github-pixelle-video": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/github-toonflow-app": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/github-vimax": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/github-waoowaoo": {
+      "createdAt": "2026-10-22",
+      "updatedAt": "2026-10-22"
+    },
+    "sources/bilibili-act1-video-generation": {
+      "createdAt": "2026-10-21",
       "updatedAt": "2026-10-21"
     },
-    "prompts/cinematic-lighting-and-color-tokens": {
+    "sources/bilibili-act2-3-video-generation": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-character-asset-design": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-cinematic-01-tools": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-cinematic-03-prompt-visual-control": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-cinematic-05-video-generation-prompt": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-director-18-drama-tension-performance": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-director-19-video-node-prompt-setup": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-director-20-act1-video-clips": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-director-21-act2-3-video-clips": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-drama-tension-performance": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-ep18-character-table-binding": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-ep21-character-position-lock": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-ep22-director-stage": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-first-10-clips-generation": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-p07-video-gen-part1": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-shaolin-acts1-2-generation-edit": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-shaolin-acts3-4-generation": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-shaolin-secondary-edit": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/bilibili-wuxi-workflow-first-clip": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-ai-drama-pitfalls-tips": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-ai-novel-prompt-framework": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-chengshu-pov-interactive-courtesan-drama": {
+      "createdAt": "2026-10-17",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-chengshu-qwen-image21-uncensored-deploy": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-claude-custom-style-copy": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-claude-skill-manga-script-workflow": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-claude-skill-short-novel": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-copywriting-storyboard-prompt": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-deepseek-novel-pitfalls": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-deepseek-structured-prompt-copy": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-gpt4o-poster-prompt-framework": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-prompt-engineering-principles": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-script-to-frame-app-build": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-ui-design-model-compare": {
+      "createdAt": "2026-10-21",
+      "updatedAt": "2026-10-21"
+    },
+    "sources/youtube-webtoon-ip-adaptation-claude-gemini": {
       "createdAt": "2026-10-21",
       "updatedAt": "2026-10-21"
     },
@@ -163,10 +1131,6 @@
     },
     "sources/bilibili-story-to-h3-prompt-pipeline": {
       "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/catalog": {
-      "createdAt": "2026-10-17",
       "updatedAt": "2026-10-21"
     },
     "sources/ig-hedge-sphere-DZZ7QfWiTNp": {
@@ -281,106 +1245,6 @@
       "createdAt": "2026-10-21",
       "updatedAt": "2026-10-21"
     },
-    "workflows/ai-short-drama-sound-and-music-assembly": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "workflows/davinci-ai-editing-and-sfx-sync": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "workflows/h3-two-step-high-dynamic-generation": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "workflows/multi-agent-screenplay-to-storyboard-dispatch": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "workflows/novel-to-short-drama-script-adaptation": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "workflows/seedance-infinite-canvas-spatial-layout": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/facebook-lingtelee-claude-mcp-ai-video-workflow": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/agent-team-division-of-labor": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/clay-reference-video": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/semantic-bridge-causal-chain": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/youtube-t8star-aix-virtual-actor-agent": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/youtube-t8star-bernini-director-lightx2v": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/youtube-t8star-freevideo-8gb-mac": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/youtube-t8star-h3-30s-seedance-rival": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/youtube-t8star-h3-multi-bridge-v23": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/youtube-t8star-h3-semantic-bridge": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "sources/youtube-t8star-h3-spatial-marker-control": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "workflows/opus-5-5-autonomous-director-workflow": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-21"
-    },
-    "workflows/virtual-actor-agent-storyboard": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/h3-fixed-audio-lipsync": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/h3-official-prompt-format": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/video-prompt-structure": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-21"
-    },
-    "concepts/voice-cloning-tts": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-21"
-    },
-    "prompts/h3-i2va-locked-shot-prompt-template": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
-    "prompts/voicedesign-voice-description-prompt": {
-      "createdAt": "2026-10-21",
-      "updatedAt": "2026-10-21"
-    },
     "sources/minimax-h3-official-prompt-skill": {
       "createdAt": "2026-10-21",
       "updatedAt": "2026-10-21"
@@ -397,195 +1261,11 @@
       "createdAt": "2026-10-21",
       "updatedAt": "2026-10-21"
     },
-    "concepts/character-turnaround-sheet": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/h3-acceleration-lora": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/script-writing-by-ai-chat": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/three-act-beats-script": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-19"
-    },
-    "entities/comfyui": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-achen-opus55-3d-commercial-seedance": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-jinyuze-ai-screenwriting-script-production-seedance": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-jinyuze-traditional-film-industry-pipeline-for-ai-filmmaking": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/ai-short-drama-course-pipeline": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/h3-comfyui-all-in-one-workflow": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/seedance-2-0-beginner-filmmaking-workflow": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/traditional-film-pipeline-for-ai-drama": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/ai-long-form-novel-writing": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/camera-control-and-movement": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/drama-tension-and-performance-control": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/editing-rhythm-and-music-output": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/emotion-curve-and-ai-writing-instructions": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/establishing-and-empty-shots": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/novel-to-short-drama-adaptation": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/scene-design-principles": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/storyboard-director-thinking": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/structured-prompt-framework-for-writing": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/uncensored-models-and-content-moderation": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/wenxi-wuxi-generation-strategy": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-claude-code-memory-recorder-agent": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
     "sources/youtube-o1-cot-prompt-for-4o": {
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
     },
-    "workflows/codex-video-editing-plugin-harness": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-xiaotianfotos-video-visual-search-plugin": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/audio-duration-lock-time-stretching": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/contact-sheet-review-loop": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/font-subsetting-video-rendering": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/three-color-motion-palette": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "entities/claude-motion-explainer": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "entities/hyperframes": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "facts/claude-motion-explainer-hardware-specs": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
     "sources/youtube-sensebar-claude-motion-explainer": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/claude-motion-explainer-pipeline": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/claude-skill-writing-workflow": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/deepseek-writing-pitfalls": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/original-face-and-character-design": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/blocking-and-gray-model-staging": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/product-placement-and-swap": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/seedance-storyboarder-agent-pipeline": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "workflows/tvc-brand-video-pipeline": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/character-position-lock": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-19"
-    },
-    "concepts/first-last-frame-mode": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-19"
-    },
-    "entities/nano-banana": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-ai-interview-unrelated": {
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
     },
@@ -597,19 +1277,7 @@
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
     },
-    "sources/youtube-ai-translation-benchmark-unrelated": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-claude-code-24h-agent-team-unrelated": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
     "sources/youtube-claude-code-ppt-agent": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-claude-code-subagent-intro-unrelated": {
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
     },
@@ -618,10 +1286,6 @@
       "updatedAt": "2026-10-19"
     },
     "sources/youtube-cursor-ledger-app": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-cursor-product-prototype-unrelated": {
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
     },
@@ -641,10 +1305,6 @@
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
     },
-    "sources/youtube-grok2-api-setup-unrelated": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
     "sources/youtube-llama31-local-deploy": {
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
@@ -657,15 +1317,7 @@
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
     },
-    "sources/youtube-mv-3day-solo-unrelated": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
     "sources/youtube-n8n-ai-workflow-design": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-novel-writing-prompt-framework-unrelated": {
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
     },
@@ -680,46 +1332,6 @@
     "sources/youtube-opencode-vs-claude-code": {
       "createdAt": "2026-10-19",
       "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-team-agent-skill-package-unrelated": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "sources/youtube-wechat-miniprogram-cursor-unrelated": {
-      "createdAt": "2026-10-19",
-      "updatedAt": "2026-10-19"
-    },
-    "comparisons/minimax-h3-vs-seedance": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "concepts/close-up-without-scene-reference": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "concepts/continuity-dossier-system": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "concepts/prop-asset-design": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
-    "entities/jimeng": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
-    "entities/kling": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
-    "entities/libtv": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
-    "facts/minimax-h3-pricing": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
     },
     "sources/bilibili-character-four-view-assets": {
       "createdAt": "2026-10-17",
@@ -773,30 +1385,6 @@
       "createdAt": "2026-10-17",
       "updatedAt": "2026-10-17"
     },
-    "concepts/gacha-regeneration": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
-    "concepts/video-super-resolution": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
-    "facts/minimax-h3-generation-time": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "facts/minimax-h3-keeper-rate": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "facts/minimax-h3-vram-requirements": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "sources/youtube-ai-drama-pitfalls-tips": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
     "sources/youtube-chengshu-ai-short-drama-comfyui-guide": {
       "createdAt": "2026-10-17",
       "updatedAt": "2026-10-17"
@@ -821,10 +1409,6 @@
       "createdAt": "2026-10-17",
       "updatedAt": "2026-10-17"
     },
-    "sources/youtube-chengshu-pov-interactive-courtesan-drama": {
-      "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
     "sources/youtube-chengshu-video-super-resolution-4k": {
       "createdAt": "2026-10-17",
       "updatedAt": "2026-10-17"
@@ -843,22 +1427,6 @@
     },
     "sources/youtube-xiashuo-ai-short-drama-production": {
       "createdAt": "2026-10-17",
-      "updatedAt": "2026-10-17"
-    },
-    "cases/case-nyc-day-pov-seedance": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "concepts/image-audio-reference-mode": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "prompts/anti-ai-skin-matte-snippet": {
-      "createdAt": "2026-10-16",
-      "updatedAt": "2026-10-17"
-    },
-    "prompts/pov-camera-ownership-prompt-template": {
-      "createdAt": "2026-10-16",
       "updatedAt": "2026-10-17"
     },
     "research/bilibili-12-clips-editing": {
